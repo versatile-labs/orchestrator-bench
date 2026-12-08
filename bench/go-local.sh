@@ -49,4 +49,85 @@ for scenario in warm cold; do
       --set "scenario=$scenario" --set tool=vtc --set "rep=$r" || fail=1
   done
 done
+
+trusted_setup() {
+  local file
+  T="$WORK/corpus-trusted"
+  rm -rf "$T"
+  cp -a "$C" "$T"
+  cd "$T"
+  rm -rf .shinsoku
+  printf 'version: 1\ngates:\n  check:\n    trust: {agreements: 1}\n    steps:\n      - id: test\n        run: go test ./...\n        select: gotest\n        split: {by: gotest, shards: 4, tests: true}\n' > shinsoku.yml
+  git add shinsoku.yml
+  git -c user.email=bench@example.invalid -c user.name=bench commit -q -m trusted
+  export GOCACHE="$WORK/gocache-warm"
+  go test ./... > /dev/null 2>&1 || true
+  shinsoku run --ui stream > "$OUT/trusted-setup-$CORPUS.log" 2>&1 || true
+  file="$(git ls-files '*.go' | grep -v _test | head -n 1)"
+  printf '\nvar _ = 1\n' >> "$file"
+  shinsoku shadow --base HEAD >> "$OUT/trusted-setup-$CORPUS.log" 2>&1 || true
+  git checkout -q -- "$file"
+  shinsoku run --ui stream >> "$OUT/trusted-setup-$CORPUS.log" 2>&1 || true
+  if shinsoku run --ui stream 2>&1 | tee -a "$OUT/trusted-setup-$CORPUS.log" | grep -q 'NOTHING AFFECTED'; then
+    echo "trusted $CORPUS: the unchanged run skips go test"
+  else
+    echo "trusted $CORPUS: the unchanged run does not skip go test" >&2
+    grep -E 'nothing changed since|whole' "$OUT/trusted-setup-$CORPUS.log" | tail -n 3 >&2 || true
+  fi
+  cd "$C"
+}
+
+run_trusted() {
+  local tool="$1" r="$2" before after
+  cd "$T"
+  export GOCACHE="$WORK/gocache-warm"
+  case "$tool" in
+    go)
+      measure --set scenario=trusted --set "tool=go test" --set "rep=$r" --set phase=run -- \
+        sh -c "go test -json ./... > '$OUT/go-$CORPUS-trusted-$r.json'" || true
+      ;;
+    vtc)
+      before="$(find .shinsoku/runs -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)"
+      measure --set scenario=trusted --set tool=vtc --set "rep=$r" --set phase=run -- \
+        sh -c "shinsoku run --ui stream > '$OUT/vtc-$CORPUS-trusted-$r.log' 2>&1" || true
+      after="$(find .shinsoku/runs -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)"
+      mkdir -p "$OUT/vtc-$CORPUS-trusted-$r/steps"
+      if [ -n "$after" ] && [ "$after" != "$before" ]; then
+        cp -r "$after/." "$OUT/vtc-$CORPUS-trusted-$r/"
+      fi
+      : > "$OUT/vtc-$CORPUS-trusted-$r/steps/skipped.json"
+      ;;
+  esac
+  cd "$C"
+}
+
+trusted_go_calls() {
+  local shim="$WORK/go-shim" real calls="$OUT/trusted-go-calls-$CORPUS.txt"
+  real="$(command -v go)"
+  mkdir -p "$shim"
+  printf '#!/bin/sh\necho "$*" >> "%s"\nexec "%s" "$@"\n' "$calls" "$real" > "$shim/go"
+  chmod +x "$shim/go"
+  : > "$calls"
+  cd "$T"
+  PATH="$shim:$PATH" GOCACHE="$WORK/gocache-warm" shinsoku run --ui stream > /dev/null 2>&1 || true
+  cd "$C"
+  echo "trusted $CORPUS: go processes started by an unchanged vtc run: $(wc -l < "$calls")"
+  cat "$calls"
+}
+
+trusted_setup
+for tool in go vtc; do
+  run_trusted "$tool" 0
+done
+rm -f "$RAW.tmp"
+grep -v '"rep": "0"' "$RAW" > "$RAW.tmp" || true
+mv "$RAW.tmp" "$RAW"
+for ((r = 1; r <= REPS; r++)); do
+  for tool in $(rotate "$r" go vtc); do
+    run_trusted "$tool" "$r"
+  done
+  parity go --failing-only --ref "$OUT/go-$CORPUS-trusted-$r.json" --got "$OUT/vtc-$CORPUS-trusted-$r/steps/*.json" \
+    --set scenario=trusted --set tool=vtc --set "rep=$r" || fail=1
+done
+trusted_go_calls
 exit "$fail"

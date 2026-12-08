@@ -23,6 +23,7 @@ copied here. Only the orchestrators' public commands are used.
 | Scenario | Meaning |
 |---|---|
 | `warm` (Go) | Nothing changed since the previous run: go's test cache is primed by one unmeasured run of each tool, then each measured run replays it |
+| `trusted` (Go) | Nothing changed, as `warm`, on a copy whose gate has earned trust (one pass, a shadow, one pass), so vtc may prove from go's cache that the run would only replay and skip `go test`; parity checks only that every reference failure fails. The job log lists the go processes one unchanged vtc run starts |
 | `cold` (Go) | A fresh, empty `GOCACHE` before every run, and `-count=1`: everything compiles and every test runs |
 | `ci-k4` | The suite split over four CI jobs. The plain baseline is a naive split (Go: every fourth package of `go list ./...`; Playwright and Jest: their own `--shard=i/4`). A tool with a planning step runs it in a plan job; one unmeasured full run first records the timings each timing-aware tool plans from |
 | `one-machine` (Jest) | The whole suite in one job: `npx jest` against `shinsoku jest run` |

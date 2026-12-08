@@ -81,7 +81,9 @@ gh workflow run playwright.yml
 gh workflow run jest.yml
 ```
 
-`vtc_ref` picks another vtc branch, tag or commit. Nothing here is meant to run on a laptop: the
+`vtc_ref` picks another vtc branch, tag or commit. On `go.yml`, `engine` sets how vtc runs the shards of the
+corpus's split steps on one machine: `go` (default), `reuse` (`binaries: reuse`) or `vxtest` (`engine: vxtest`); every
+measured line records it, and the cold scenario also clears vtc's user cache. CI shards are not affected. Nothing here is meant to run on a laptop: the
 measurement needs a runner with passwordless `sudo` for its cgroup.
 
 ## Licence

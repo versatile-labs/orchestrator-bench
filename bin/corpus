@@ -2,6 +2,7 @@
 # Usage: bin/corpus go <cobra|echo|gen300|realistic> <dest> [tarball dir]
 #        bin/corpus jest <mobx|realistic> <dest>
 # Puts a corpus at <dest> at its pinned revision and prints that revision.
+# ENGINE (go, reuse or vxtest; default go) sets how the shards of the go corpora's split steps run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 kind="$1" name="$2" dest="$3"
@@ -43,5 +44,14 @@ case "$kind/$name" in
 esac
 if [ "$kind" = go ]; then
   cp "$here/corpora/go/shinsoku.yml" "$dest/shinsoku.yml"
+  case "${ENGINE:-go}" in
+    go) ;;
+    reuse) sed -i 's/{by: gotest, /{by: gotest, binaries: reuse, /' "$dest/shinsoku.yml" ;;
+    vxtest) sed -i 's/{by: gotest, /{by: gotest, engine: vxtest, /' "$dest/shinsoku.yml" ;;
+    *)
+      echo "unknown ENGINE ${ENGINE}: go, reuse or vxtest" >&2
+      exit 2
+      ;;
+  esac
 fi
 git -C "$dest" rev-parse HEAD

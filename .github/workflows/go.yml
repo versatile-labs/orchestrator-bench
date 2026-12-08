@@ -12,6 +12,11 @@ on:
       corpora:
         description: JSON list of corpora
         default: '["realistic","cobra","echo","gen300"]'
+      engine:
+        description: How vtc runs the shards of a split go test step (go, reuse = binaries reuse, vxtest = engine vxtest)
+        type: choice
+        options: [go, reuse, vxtest]
+        default: go
   schedule:
     - cron: "17 4 * * 1"
 
@@ -27,6 +32,7 @@ env:
   GOTOOLCHAIN: local
   REPS: ${{ inputs.reps || '5' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+  ENGINE: ${{ inputs.engine || 'go' }}
 
 jobs:
   setup:

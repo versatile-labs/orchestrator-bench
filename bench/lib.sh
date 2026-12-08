@@ -13,7 +13,7 @@ if [ -x "$TOOLS/shinsoku" ]; then
 fi
 
 measure() {
-  "$ROOT/bin/measure" --out "$RAW" --set "suite=$SUITE" --set "corpus=$CORPUS" --set "commit=$COMMIT" "$@"
+  "$ROOT/bin/measure" --out "$RAW" --set "suite=$SUITE" --set "corpus=$CORPUS" --set "commit=$COMMIT" --set "engine=${ENGINE:-go}" "$@"
 }
 
 parity() {

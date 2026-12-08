@@ -55,6 +55,9 @@ REFS = {
     "playwright-changed": [
         (r"^chgfull-(?P<c>.+)-1\.json$", "playwright", "{c}", False),
     ],
+    "playwright-cache": [
+        (r"^warmfull-(?P<c>.+)-1\.json$", "playwright", "{c}", False),
+    ],
 }
 
 

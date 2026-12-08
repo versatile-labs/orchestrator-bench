@@ -51,8 +51,7 @@ for scenario in warm cold; do
 done
 
 trusted_setup() {
-  local file
-  T="$WORK/corpus-trusted"
+  local file T="$1" log="$2"
   rm -rf "$T"
   cp -a "$C" "$T"
   cd "$T"
@@ -62,17 +61,17 @@ trusted_setup() {
   git -c user.email=bench@example.invalid -c user.name=bench commit -q -m trusted
   export GOCACHE="$WORK/gocache-warm"
   go test ./... > /dev/null 2>&1 || true
-  shinsoku run --ui stream > "$OUT/trusted-setup-$CORPUS.log" 2>&1 || true
+  shinsoku run --ui stream > "$log" 2>&1 || true
   file="$(git ls-files '*.go' | grep -v _test | head -n 1)"
   printf '\nvar _ = 1\n' >> "$file"
-  shinsoku shadow --base HEAD >> "$OUT/trusted-setup-$CORPUS.log" 2>&1 || true
+  shinsoku shadow --base HEAD >> "$log" 2>&1 || true
   git checkout -q -- "$file"
-  shinsoku run --ui stream >> "$OUT/trusted-setup-$CORPUS.log" 2>&1 || true
-  if shinsoku run --ui stream 2>&1 | tee -a "$OUT/trusted-setup-$CORPUS.log" | grep -q 'NOTHING AFFECTED'; then
-    echo "trusted $CORPUS: the unchanged run skips go test"
+  shinsoku run --ui stream >> "$log" 2>&1 || true
+  if shinsoku run --ui stream 2>&1 | tee -a "$log" | grep -q 'NOTHING AFFECTED'; then
+    echo "trusted $CORPUS ($T): the unchanged run skips go test"
   else
-    echo "trusted $CORPUS: the unchanged run does not skip go test" >&2
-    grep -E 'nothing changed since|whole' "$OUT/trusted-setup-$CORPUS.log" | tail -n 3 >&2 || true
+    echo "trusted $CORPUS ($T): the unchanged run does not skip go test" >&2
+    grep -E 'nothing changed since|whole' "$log" | tail -n 3 >&2 || true
   fi
   cd "$C"
 }
@@ -107,15 +106,19 @@ trusted_go_calls() {
   mkdir -p "$shim"
   printf '#!/bin/sh\necho "$*" >> "%s"\nexec "%s" "$@"\n' "$calls" "$real" > "$shim/go"
   chmod +x "$shim/go"
-  : > "$calls"
-  cd "$T"
-  PATH="$shim:$PATH" GOCACHE="$WORK/gocache-warm" shinsoku run --ui stream > /dev/null 2>&1 || true
-  cd "$C"
+  (
+    export PATH="$shim:$PATH" GOCACHE="$WORK/gocache-warm"
+    trusted_setup "$WORK/corpus-trusted-shim" "$OUT/trusted-setup-shim-$CORPUS.log"
+    : > "$calls"
+    cd "$WORK/corpus-trusted-shim"
+    shinsoku run --ui stream 2>&1 | tail -n 1
+  )
   echo "trusted $CORPUS: go processes started by an unchanged vtc run: $(wc -l < "$calls")"
   cat "$calls"
 }
 
-trusted_setup
+T="$WORK/corpus-trusted"
+trusted_setup "$T" "$OUT/trusted-setup-$CORPUS.log"
 for tool in go vtc; do
   run_trusted "$tool" 0
 done

@@ -6,7 +6,8 @@ Usage: measure --out FILE [--set key=value ...] -- command [args...]
 CPU is read from a dedicated cgroup v2 (cpu.stat usage_usec), so every process the
 command starts is counted, even one that was reparented. Memory is the peak, over
 samples every --interval seconds, of the RSS and the PSS summed over every process
-of that cgroup. Without a usable cgroup (no passwordless sudo, no cgroup v2) it falls
+of that cgroup, and never below the largest peak RSS of one waited process (getrusage), so a
+command shorter than one sample still reports its memory. Without a usable cgroup (no passwordless sudo, no cgroup v2) it falls
 back to getrusage of waited children and a /proc walk of descendants; the line says
 which method was used. The command reads an empty standard input.
 """
@@ -153,6 +154,8 @@ def main():
                 pass
     done.set()
     sampler.join()
+    largest = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024
+    peak["rss"] = max(peak["rss"], largest)
 
     if method == "cgroup":
         cpu = cpu_usage_s(cg)

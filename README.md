@@ -40,7 +40,8 @@ vtc runs with its documented defaults, except that its split Go steps ask for fo
   (`cpu.stat` `usage_usec`) that the command runs in, so every child process counts. For a sharded
   scenario, the sum over every job of the repetition.
 - **RAM**: the peak, sampled every 50 ms, of the RSS summed over every process of that cgroup (the
-  PSS is kept in the JSON). For a sharded scenario, the largest job.
+  PSS is kept in the JSON), never below the largest peak RSS of one process of the command, so a run
+  shorter than one sample still reports its memory. For a sharded scenario, the largest job.
 - **Repetitions**: at least five measured repetitions per tool, interleaved: within a job the tools
   take turns and the order rotates each repetition. Results are medians; the raw value of every
   repetition is kept in the JSON.

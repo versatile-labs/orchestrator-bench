@@ -1,0 +1,19 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chgk-go-cobra-fail-0.json",
+"chgk-go-cobra-fail-1.json",
+"chgk-go-cobra-fail-2.json",
+"chgk-go-cobra-fail-3.json"
+],
+"tests": {
+"github.com/spf13/cobra/doc": [
+"fail"
+],
+"github.com/spf13/cobra/doc TestBenchInjectedFailure": [
+"fail"
+]
+},
+"units": 399
+}

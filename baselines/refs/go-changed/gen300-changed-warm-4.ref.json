@@ -1,0 +1,9 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chg-go-gen300-changed-warm-4.json"
+],
+"tests": {},
+"units": 2085
+}

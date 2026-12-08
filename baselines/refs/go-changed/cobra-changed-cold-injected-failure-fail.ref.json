@@ -1,0 +1,16 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chg-go-cobra-changed-cold-injected-failure-fail.json"
+],
+"tests": {
+"github.com/spf13/cobra/doc": [
+"fail"
+],
+"github.com/spf13/cobra/doc TestBenchInjectedFailure": [
+"fail"
+]
+},
+"units": 399
+}

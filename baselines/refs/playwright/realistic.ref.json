@@ -1,0 +1,552 @@
+{
+"durations_s": [
+0.351,
+0.458,
+0.203,
+0.396,
+0.218,
+0.218,
+0.168,
+0.429,
+0.246,
+0.343,
+0.323,
+0.292,
+1.487,
+0.44,
+0.412,
+0.413,
+1.442,
+2.439,
+1.459,
+0.193,
+1.457,
+0.469,
+0.216,
+2.515,
+1.447,
+0.364,
+1.462,
+0.232,
+0.309,
+1.434,
+2.447,
+0.346,
+1.453,
+0.453,
+0.233,
+2.446,
+1.434,
+1.45,
+1.45,
+0.145,
+0.156,
+0.162,
+0.226,
+0.168,
+0.229,
+0.193,
+0.181,
+0.326,
+0.156,
+0.159,
+0.342,
+0.157,
+0.152,
+0.054,
+1.441,
+0.175,
+0.173,
+0.157,
+0.175,
+1.481,
+1.426,
+1.443,
+0.18,
+0.358,
+0.371,
+0.162,
+2.439,
+0.168,
+0.228,
+0.192,
+0.2,
+0.217,
+0.181,
+0.166,
+0.165,
+0.161,
+0.189,
+0.167,
+0.166,
+0.172,
+0.281,
+0.244,
+0.158,
+0.161,
+0.162,
+0.244,
+0.242,
+0.234,
+0.16,
+0.155,
+0.164,
+0.165,
+0.241,
+0.255,
+0.165,
+0.166,
+0.158,
+1.479,
+2.486,
+0.272,
+1.534,
+0.248,
+1.478,
+0.161,
+0.159,
+0.176,
+0.189,
+0.429,
+0.218,
+0.162,
+0.168,
+0.177,
+0.188,
+0.223,
+0.378,
+0.249,
+0.197,
+0.24,
+0.201,
+0.304,
+0.272,
+0.197,
+0.247,
+0.332,
+0.373,
+0.389,
+0.459,
+0.316,
+0.538,
+0.291,
+0.309,
+0.287,
+0.307,
+0.463,
+0.303
+],
+"failing_only": false,
+"kind": "playwright",
+"sources": [
+"full-realistic-1.json"
+],
+"tests": {
+"chromium > a11y.spec.ts > a11y case 0": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 1": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 2": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 3": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 4": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 5": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 6": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 7": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 8": [
+"passed"
+],
+"chromium > a11y.spec.ts > a11y case 9": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 0": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 1": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 10": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 11": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 12": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 13": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 14": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 15": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 16": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 17": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 18": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 19": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 2": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 20": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 21": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 22": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 23": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 24": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 3": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 4": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 5": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 6": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 7": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 8": [
+"passed"
+],
+"chromium > checkout.spec.ts > checkout case 9": [
+"passed"
+],
+"chromium > import.spec.ts > import case 0": [
+"passed"
+],
+"chromium > import.spec.ts > import case 1": [
+"passed"
+],
+"chromium > import.spec.ts > import case 2": [
+"passed"
+],
+"chromium > import.spec.ts > import case 3": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 0": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 1": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 10": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 11": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 12": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 13": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 2": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 3": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 4": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 5": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 6": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 7": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 8": [
+"passed"
+],
+"chromium > misc.spec.ts > misc case 9": [
+"passed"
+],
+"chromium > misc.spec.ts > misc skipped on purpose": [
+"skipped"
+],
+"chromium > profile.spec.ts > profile step 0": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 1": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 2": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 3": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 4": [
+"passed"
+],
+"chromium > reports.spec.ts > reports case 0": [
+"passed"
+],
+"chromium > reports.spec.ts > reports case 1": [
+"passed"
+],
+"chromium > reports.spec.ts > reports case 2": [
+"passed"
+],
+"chromium > reports.spec.ts > reports case 3": [
+"passed"
+],
+"chromium > reports.spec.ts > reports case 4": [
+"passed"
+],
+"chromium > reports.spec.ts > reports case 5": [
+"passed"
+],
+"chromium > reports.spec.ts > reports case 6": [
+"passed"
+],
+"chromium > reports.spec.ts > reports case 7": [
+"passed"
+],
+"chromium > search.spec.ts > search \"1\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"1\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"1\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"2\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"2\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"2\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"3\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"3\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"3\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"TASK\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"TASK\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"TASK\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"k 0\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"k 0\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"k 0\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"none\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"none\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"none\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"ta\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"ta\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"ta\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"task 4\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"task 4\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"task 4\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"task\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"task\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"task\" round 2": [
+"passed"
+],
+"chromium > search.spec.ts > search \"x\" round 0": [
+"passed"
+],
+"chromium > search.spec.ts > search \"x\" round 1": [
+"passed"
+],
+"chromium > search.spec.ts > search \"x\" round 2": [
+"passed"
+],
+"chromium > settings.spec.ts > settings flow > settings step 0": [
+"passed"
+],
+"chromium > settings.spec.ts > settings flow > settings step 1": [
+"passed"
+],
+"chromium > settings.spec.ts > settings flow > settings step 2": [
+"passed"
+],
+"chromium > settings.spec.ts > settings flow > settings step 3": [
+"passed"
+],
+"chromium > settings.spec.ts > settings flow > settings step 4": [
+"passed"
+],
+"chromium > settings.spec.ts > settings flow > settings step 5": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 0": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 1": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 10": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 11": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 12": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 13": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 14": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 15": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 16": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 17": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 18": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 19": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 2": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 3": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 4": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 5": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 6": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 7": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 8": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 9": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 0": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 1": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 10": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 11": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 2": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 3": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 4": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 5": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 6": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 7": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 8": [
+"passed"
+],
+"chromium > todo-filters.spec.ts > filters > filter case 9": [
+"passed"
+]
+},
+"units": 135
+}

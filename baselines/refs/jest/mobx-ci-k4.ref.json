@@ -1,0 +1,3352 @@
+{
+"failing_only": false,
+"kind": "jest",
+"sources": [
+"jest-reference-mobx.json"
+],
+"tests": {
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable invalid \nclass C {\n  @observable accessor o = 5\n\n  constructor() {\n    makeObservable(this)\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable invalid \nclass C {\n  @observableRef accessor ref = []\n  count = 0\n\n  constructor() {\n    makeObservable(this, {})\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable invalid \nclass C {\n  o = 5\n  get c() {}\n  a() {}\n  *f() {}\n  \n  constructor() {\n    makeObservable(this)\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable invalid \nclass C {\n  o = 5\n  get c() {}\n  a() {}\n  *f() {}\n  \n  constructor() {\n    makeObservable(this, {\n      a: true,\n      c: true,\n      f: true,\n    })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable invalid \nclass C {\n  o = 5\n  get c() {}\n  a() {}\n  *f() {}\n  \n  constructor() {\n    makeObservable(this, {\n      o: true,\n      a: true,\n      c: true,\n    })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable invalid \nclass C {\n  o = 5\n  get c() {}\n  a() {}\n  *f() {}\n  \n  constructor() {\n    makeObservable(this, {\n      o: true,\n      a: true,\n      f: true,\n    })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable invalid \nclass C {\n  o = 5\n  get c() {}\n  a() {}\n  *f() {}\n  \n  constructor() {\n    makeObservable(this, {\n      o: true,\n      c: true,\n      f: true,\n    })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable invalid makeObservable({})": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @action a() {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @actionBound ab() {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @computed get c() {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @computed({ equals }) get co() {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @computedStruct get cs() {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @flow *f() {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @flowBound *fb() {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @observable accessor o = 5\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @observableDeep accessor od = {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @observableRef accessor or = []\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @observableShallow accessor os = []\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {\n  @observableStruct accessor ost = {}\n  plain = 1\n\n  constructor() {\n    makeObservable(this, { plain: true })\n  }\n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {     \n  o = 5\n  get c() {}\n  a() {}\n  *f() {}\n  \n  constructor() {\n    makeObservable(this, {\n      o: true,\n      a: true,\n      c: true,\n      f: true,\n    }) \n  }  \n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/exhaustive-make-observable.js :: exhaustive-make-observable valid \nclass C {     \n  o = 5\n  get c() {}\n  a() {}\n  *f() {}\n  \n  constructor() {\n    makeObservable({}, {})\n  }  \n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/unconditional-make-observable.js :: unconditional-make-observable invalid \nclass C {\n  constructor() {    \n    if (true) {\n      makeObservable(this, {});\n      makeAutoObservable(this, {});\n    }\n    for (let i = 0; i < 1; i++) {\n      makeObservable(this, {});\n      makeAutoObservable(this, {});\n    }\n    while (Math.random() > 1) {\n      makeObservable(this, {});\n      makeAutoObservable(this, {});\n    }\n    const a = () => {\n      makeObservable(this, {});\n    }\n  }    \n}\n": [
+"passed",
+"passed"
+],
+"packages/eslint-plugin-mobx/__tests__/unconditional-make-observable.js :: unconditional-make-observable valid \nclass C {\n  constructor() {\n    makeObservable()\n    makeObservable({})\n    makeObservable(this)\n    function f() {\n      makeObservable(this, {});\n    }\n    const ff = function () {\n      makeObservable(this, {});\n    }\n  }    \n}\n": [
+"passed",
+"passed"
+],
+"packages/mobx-react-lite/__tests__/ObserverComponent.test.tsx :: prop types checks for children/render usage": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/ObserverComponent.test.tsx :: regions should rerender component init state is correct": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/ObserverComponent.test.tsx :: regions should rerender component set the data to hello": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/ObserverComponent.test.tsx :: renders null if no children/render prop is supplied a function": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: [Function FinalizationRegistryWithTimer] a sweep preserves recent registrations": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: [Function FinalizationRegistryWithTimer] disposal can re-register the same token without losing the new entry": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: [Function FinalizationRegistryWithTimer] unregister stops an empty sweep and a later registration restarts it": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: [Function TimerBasedFinalizationRegistry] a sweep preserves recent registrations": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: [Function TimerBasedFinalizationRegistry] disposal can re-register the same token without losing the new entry": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: [Function TimerBasedFinalizationRegistry] unregister stops an empty sweep and a later registration restarts it": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: a pending registration can be replaced before or after its microtask": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: immediate cleanup unregisters native entries and can be used unbound": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: native cleanup can collect a target used as its own unregister token": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: native finalization cancels timed cleanup": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: pending renders share one timer and subscribing cancels it": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: synchronous subscriptions create no native registrations or timers": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: timed cleanup cancels native finalization even while the target is retained": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/UniversalFinalizationRegistry.test.ts :: unregister cancels both cleanup paths and stops the last timer": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/api.test.tsx :: correct api should be exposed": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/assertEnvironment.test.tsx :: throws if mobx is not installed": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/assertEnvironment.test.tsx :: throws if mobx is older than version 7": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/assertEnvironment.test.tsx :: throws if react is not installed": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/enforceActions.test.tsx :: enforcing actions 'always' should work": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/enforceActions.test.tsx :: enforcing actions 'never' should work": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/enforceActions.test.tsx :: enforcing actions 'observed' should work": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: Anonymous component displayName #3192": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: Legacy context support": [
+"pending"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: StrictMode #3671": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: `isolateGlobalState` shouldn't break reactivity #3734": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: changing state in render is applied, but React warns about it": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: changing state in render is applied, but React warns about it #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: dependencies should not become temporarily unobserved": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: does not keep views alive when using static rendering init state is correct": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: does not keep views alive when using static rendering init state is correct #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: does not keep views alive when using static rendering no re-rendering on static rendering": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: does not keep views alive when using static rendering no re-rendering on static rendering #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: error handling errors should propagate": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: error handling errors should propagate #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: isObjectShallowModified detects when React will update the component does not assume React will update due to NaN prop": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: isObjectShallowModified detects when React will update the component does not assume React will update due to NaN prop #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: issue 12 init state is correct": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: issue 12 init state is correct #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: issue 12 run transaction": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: issue 12 run transaction #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: it rerenders correctly when useMemo is wrapping observable after click renderCount === 2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: it rerenders correctly when useMemo is wrapping observable after click renderCount === 2 #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: it rerenders correctly when useMemo is wrapping observable after click twice renderCount === 3": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: it rerenders correctly when useMemo is wrapping observable after click twice renderCount === 3 #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: it rerenders correctly when useMemo is wrapping observable init renderCount === 1": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: it rerenders correctly when useMemo is wrapping observable init renderCount === 1 #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: keep views alive init state": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: keep views alive init state #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: keep views alive rerender should not need a recomputation of data.y": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: keep views alive rerender should not need a recomputation of data.y #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: nestedRendering - observer first rendering": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: nestedRendering - observer inner store changed": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: nestedRendering - observer rerendering with outer store added": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: nestedRendering - observer rerendering with outer store pop": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: nestedRendering - useObserver first rendering": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: nestedRendering - useObserver inner store changed": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: nestedRendering - useObserver rerendering with outer store added": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: nestedRendering - useObserver rerendering with outer store pop": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: observer infers props from a ComponentType variable": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: observer should work with custom HOC and infer correct type": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: observer(forwardRef(cmp)) + useImperativeHandle": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: parent / childs render in the right order": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should have overload for props with children": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should have overload for props with children when using forwardRef": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should hoist known statics only": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should inherit original name/displayName #3438": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should keep original props types": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should not re-render on shallow equal new props after odata change": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should not re-render on shallow equal new props after odata change #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should not re-render on shallow equal new props init state is correct": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should not re-render on shallow equal new props init state is correct #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should preserve concrete props when using forwardRef": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should preserve generic parameters": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props after click once renderCount === 2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props after click once renderCount === 2 #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props after click twice renderCount === 3": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props after click twice renderCount === 3 #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props renderCount === 1": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props renderCount === 1 #2": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: state changed between render and subscription is not lost and doesn't drop dependencies": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/observer.test.tsx :: useImperativeHandle and forwardRef should work with useObserver": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentMode.test.tsx :: abandoned components should not leak observations": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentMode.test.tsx :: observable changes before first commit are not lost": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentMode.test.tsx :: suspended components should not leak observations": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentMode.test.tsx :: uncommitted components should not leak observations": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentMode.test.tsx :: uncommitted observing components should not attempt state changes": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentModeUsingFinalizationRegistry.test.tsx :: uncommitted components should not leak observations": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentModeUsingTimers.test.tsx :: cleanup timer should not clean up recently-pended reactions": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentModeUsingTimers.test.tsx :: component should recreate reaction if necessary": [
+"pending"
+],
+"packages/mobx-react-lite/__tests__/strictAndConcurrentModeUsingTimers.test.tsx :: uncommitted components should not leak observations": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/suspenseCleanup.test.tsx :: a suspended transition does not expire the committed observer": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/suspenseCleanup.test.tsx :: an abandoned suspended tree releases its observations": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/suspenseCleanup.test.tsx :: cleanup before subscription recovers (state changed: false)": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/suspenseCleanup.test.tsx :: cleanup before subscription recovers (state changed: true)": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/suspenseCleanup.test.tsx :: uncommitted suspended observers expire and survive repeated retries (StrictMode: false)": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/suspenseCleanup.test.tsx :: uncommitted suspended observers expire and survive repeated retries (StrictMode: true)": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/transactions.test.tsx :: mobx issue 50": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/transactions.test.tsx :: should respect transaction": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: base useLocalObservable should work": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: enforcing actions 'always' should work": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: enforcing actions 'never' should work": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: enforcing actions only when 'observed' should work": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body Map can used instead of object": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body actions can be used": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body computed properties can use local functions": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body computed properties works as well": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body transactions are respected": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body value can be changed over renders": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body with props and useObserver": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body with props with <Observer>": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body with props with observer()": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useLocalObservable.test.tsx :: is used to keep observable within component body works with observer as well": [
+"passed"
+],
+"packages/mobx-react-lite/__tests__/useObserverRetention.test.tsx :: a mounted observer does not retain the element tree it first returned": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable classes become flows classes without a MobX call in the constructor are left alone": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable classes become flows decorators without makeObservable": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable classes become flows makeAutoObservable": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable classes become flows makeAutoObservable overrides are respected, `action` on an async method becomes `flow`": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable classes become flows makeObservable: members annotated with flow or action (rewritten to flow)": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable classes become flows methods that cannot become flows are left alone": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable classes become flows only the method's own awaits are replaced, with the right precedence": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable classes become flows the flow import is added when it is missing, under a unique name if needed": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable object literals become flows function expressions are converted, arrow functions are not (they would rebind this)": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable object literals become flows makeAutoObservable()": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: async methods of observable object literals become flows overrides and explicit annotations": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: options flow: false": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/flow.test.ts :: options observer: false keeps the flow transform": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/react-compiler.test.ts :: React Compiler listed after the plugin skips observed components and compiles the rest": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: components that are already observed aliased observer import": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: components that are already observed inline observer: only the directive is added": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: components that are already observed observer applied by reference elsewhere in the file": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: directives \"use memo\" inside an observer is an error": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: directives \"use memo\" means React Compiler owns the component: it is not wrapped": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: directives existing opt-out directives are respected and not duplicated": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: directives module level \"use no memo\" disables the function level directives": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: directives useNoMemo: false": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: file filtering exclude globs are matched relative to the root": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: file filtering include restricts the transform": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: file filtering node_modules are never transformed": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: file filtering predicates": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: files are only analyzed when they can contain components or hooks .ts files with hook calls": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: files are only analyzed when they can contain components or hooks JSX with whitespace after the angle bracket": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: forwardRef and memo React.memo / React.forwardRef": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: forwardRef and memo forwardRef applied by reference: the call sites are wrapped": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: forwardRef and memo forwardRef result that is observed by reference is not wrapped again": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: forwardRef and memo inline forwardRef is wrapped on the outside (forwardRef needs a plain render function)": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: forwardRef and memo memo with a custom comparator keeps memo": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: forwardRef and memo memo(Component) becomes observer(Component), which already memoizes": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: forwardRef and memo memo(forwardRef(...))": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: functions that are not components are left alone": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: functions that are not components components React Compiler would compile but that cannot be wrapped only get the directive": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: hooks custom hooks only get the directive": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: hooks useNoMemoHooks: false": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: observer import CommonJS modules use require": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: observer import adds observer to an existing mobx-react-lite import": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: observer import reuses an existing import, also from mobx-react and under an alias": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: observer import survives TypeScript import elision": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: observer import uses a unique name when `observer` is taken": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: options unknown options are rejected": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: scope information stays correct for later plugins observer applied to a shadowing binding does not count for the module level component": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: scope information stays correct for later plugins the flow import": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: scope information stays correct for later plugins the observer import and the wrapped component": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: self references of components that are already observed (mobxjs/mobx#3836) arrow function and function expression observed by reference": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: self references of components that are already observed (mobxjs/mobx#3836) function declaration observed by reference": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: self references of components that are already observed (mobxjs/mobx#3836) observer(function Name() {}) as default export": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: self references of components that are already observed (mobxjs/mobx#3836) observer(function Name() {}) assigned to a variable": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: self references recursive arrow function": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: self references recursive default export": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: self references recursive function declaration renders the observed component, not the raw function": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer TypeScript annotations and generics are preserved": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer anonymous default export gets its name from the file name": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer anonymous default export stays anonymous when the inferred name is taken": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer arrow function components become named function expressions (keeps the DevTools name)": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer arrow functions using `arguments` are kept, unless it is a property or in a nested function": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer arrow functions using `this` are kept as arrow functions": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer default exported function declaration": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer default exported function declaration that is referenced elsewhere keeps its binding": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer function declarations": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/transform.test.ts :: wrapping components in observer function expressions": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin .ts files are parsed without JSX (angle bracket assertions keep working)": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin decorators parse": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin extra babel plugins run even when the MobX transform changes nothing": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin files that cannot contain components or flows are skipped without being parsed": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin generator options from the babel option are applied": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin include / exclude are resolved against the Vite root": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin is a pre-transform": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin node_modules and non-JS files are left alone": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin nothing is returned when the file does not change": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin parser options from the babel option are applied": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin plugin options are forwarded": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin plugins from babel overrides and env count as extra transforms": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin pre-bundles mobx-react-lite unless observer is off or the user excludes it": [
+"passed"
+],
+"packages/mobx-react-plugin/__tests__/vite.test.ts :: Vite plugin transforms tsx and jsx files and provides a source map": [
+"passed"
+],
+"packages/mobx-react/__tests__/ObserverComponent.test.tsx :: regions should rerender component init state is correct": [
+"passed"
+],
+"packages/mobx-react/__tests__/ObserverComponent.test.tsx :: regions should rerender component set the data to hello": [
+"passed"
+],
+"packages/mobx-react/__tests__/ObserverComponent.test.tsx :: renders null if no children/render prop is supplied a function": [
+"passed"
+],
+"packages/mobx-react/__tests__/api.test.tsx :: correct api should be exposed": [
+"passed"
+],
+"packages/mobx-react/__tests__/enforceActions.test.tsx :: enforcing actions 'always' should work": [
+"passed"
+],
+"packages/mobx-react/__tests__/enforceActions.test.tsx :: enforcing actions 'never' should work": [
+"passed"
+],
+"packages/mobx-react/__tests__/enforceActions.test.tsx :: enforcing actions 'observed' should work": [
+"passed"
+],
+"packages/mobx-react/__tests__/finalizationRegistry.tsx :: should not prevent GC of uncomitted components": [
+"passed"
+],
+"packages/mobx-react/__tests__/issue21.test.tsx :: lifecycle callbacks called with correct arguments": [
+"passed"
+],
+"packages/mobx-react/__tests__/issue21.test.tsx :: no re-render for shallow equal props": [
+"passed"
+],
+"packages/mobx-react/__tests__/issue21.test.tsx :: verify issue 21": [
+"passed"
+],
+"packages/mobx-react/__tests__/issue21.test.tsx :: verify prop changes are picked up": [
+"passed"
+],
+"packages/mobx-react/__tests__/issue806.test.tsx :: verify issue 806": [
+"passed"
+],
+"packages/mobx-react/__tests__/misc.test.tsx :: #85 Should handle state changing in constructors": [
+"passed"
+],
+"packages/mobx-react/__tests__/misc.test.tsx :: issue mobx 405": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: #3492 should not cause warning by calling forceUpdate on uncommitted components": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: #692 - componentDidUpdate is triggered": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: #709 - applying observer on React.memo component": [
+"pending"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Class observer can react to changes made before mount #3730": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Class observer cleans up when componentWillUnmount is assigned on the instance": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Component react's to observable changes in componenDidMount #3691": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Missing render should throw": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: MobX computed getters cannot read class props": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observable changes in componenWillUnmount don't cause any warnings or errors": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observable prop workaround": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observable props/state/context workaround": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observer regions should react init state is correct": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observer regions should react set the data to hello": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observer render sugar should work show error when using children and render at same time ": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observer render sugar should work use children should be correct": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observer render sugar should work use render should be correct": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Observer should not re-render on shallow equal new props": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: Redeclaring an existing observer component as an observer should throw": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: SSR works #3448": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: class observer rerenders from observable prop and rereads plain prop": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: class observer supports re-mounting #3395": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: correctly wraps display name of child component": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: does not views alive when using static rendering init state is correct": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: does not views alive when using static rendering no re-rendering on static rendering": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: isObjectShallowModified detects when React will update the component does not assume React will update due to NaN prop": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: issue 12": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: keep views alive init state": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: keep views alive rerender should not need a recomputation of data.y": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: nestedRendering first rendering": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: nestedRendering rerendering with outer store added": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: nestedRendering rerendering with outer store pop": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: nestedRendering second rendering with inner store changed": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: parent / childs render in the right order": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props after click once renderCount === 2": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props after click twice renderCount === 3": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: should render component even if setState called with exactly the same props renderCount === 1": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: should stop updating if error was thrown in render (#134)": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: static on function components are hoisted": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: use PureComponent": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: using context in autorun throws": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: using context in computed throws": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: using props in autorun throws": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: using props in computed throws": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: using state in autorun throws": [
+"passed"
+],
+"packages/mobx-react/__tests__/observer.test.tsx :: using state in computed throws": [
+"passed"
+],
+"packages/mobx-react/__tests__/reactBatching.test.tsx :: React batches independent observer updates without a custom reaction scheduler": [
+"passed"
+],
+"packages/mobx-react/__tests__/reactContext.test.tsx :: observer class component reacts to observable values from contextType": [
+"passed"
+],
+"packages/mobx-react/__tests__/reactContext.test.tsx :: observer function component reacts to observable values from React context": [
+"passed"
+],
+"packages/mobx-react/__tests__/stateless.test.tsx :: stateless component with context support": [
+"passed"
+],
+"packages/mobx-react/__tests__/stateless.test.tsx :: stateless component with forwardRef is reactive": [
+"passed"
+],
+"packages/mobx-react/__tests__/stateless.test.tsx :: stateless component with forwardRef render test correct": [
+"passed"
+],
+"packages/mobx-react/__tests__/timerBasedFinalizationRegistry.tsx :: should unregister from FinalizationRegistry once committed #3776": [
+"passed"
+],
+"packages/mobx-react/__tests__/transactions.test.tsx :: ReactDOM.render should respect transaction": [
+"passed"
+],
+"packages/mobx-react/__tests__/transactions.test.tsx :: mobx issue 50": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: #286 exceptions in actions should not affect global state": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: Fix #1367": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: action forwards toString of underlying function": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: action in autorun does not keep / make computed values alive": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: action in autorun should be untracked": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: action modifications should be picked up 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: action modifications should be picked up 1 #2": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: action modifications should be picked up 3": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: action should not be converted to computed when using (extend)observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: action should wrap in transaction": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: auto action can be used in a derivation and is tracked": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: auto action can be used to update and is batched": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: auto action should not update state from inside a derivation": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: auto action should not update state from inside a derivation #2": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: bound actions bind": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: computed values and actions": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: error logging, #1836 - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: error logging, #1836 - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: expect warning for invalid decorator": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: extendObservable respects action decorators": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: given actionName, the action function name should be defined as the actionName": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: given anonymous action, the action name should be <unnamed action>": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: given function declaration, the action name should be as the function name": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: out of order startAction / endAction": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: runInAction": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: should be possible to change observed state in an action called from computed": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: should be possible to change observed state in an action called from computed #2": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: should be possible to change unobserved state in an action called from computed": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: should be possible to create autorun in action": [
+"passed"
+],
+"packages/mobx/__tests__/base/action.js :: test action should be untracked": [
+"passed"
+],
+"packages/mobx/__tests__/base/api.js :: correct api should be exposed": [
+"passed"
+],
+"packages/mobx/__tests__/base/api.js :: mobx has no dependencies": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: #2044 non-symbol key on array": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: #2044 symbol key on array": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: accessing out of bound indices is supported": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: array exposes correct keys": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: array is concat spreadable, #1395": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: array is spreadable, #1395": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: array modification functions": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: array modification1": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: array modifications": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: array should support iterall / iterable ": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: array supports toStringTag, #1490": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: autoextend buffer length": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: can define properties on arrays": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: can iterate arrays": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: cannot reverse or sort an array in a derivation": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: concat should automatically slice observable arrays, #260": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: concats correctly #1667": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: correct array should be passed to callbacks #2326": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances at": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances concat": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances entries": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances every": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances filter": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances find": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances flat/flatMap": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances forEach": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances includes": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances indexOf": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances join": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances last value on shift/pop": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances lastIndexOf": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances map": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances pop": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances reduce": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances reduceRight": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances reverse": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances shift": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances slice": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances some": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances sort": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances splice": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances toReversed": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances toSorted": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances toSorted with args": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances toSpliced": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances values": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: dehances with": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: extended array prototype creating an observable should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: extended array prototype extending an observable should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: find(findIndex) and remove": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: findLast(findLastIndex) and remove": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: is array": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: observe": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: observes when stringified": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: observes when stringified to locale": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: react to sort changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: reduce without initial value #2432": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: replace can handle large arrays": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: reproduce #2021": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: serialize": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: slice is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: slice works": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: stringifies same as ecma array": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: test1": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: toString": [
+"passed"
+],
+"packages/mobx/__tests__/base/array.js :: very long arrays can be safely passed to nativeArray.concat #2379": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun batches automatically": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun can be disposed on first run": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun can be disposed using AbortSignal": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun opts requiresObservable Don't warn when observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun opts requiresObservable warn when no observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun passes Reaction as an argument to view function": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun should not run first time when passing already aborted AbortSignal": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun stops when its first run aborts the AbortSignal": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun tracks invalidation of unbound dependencies": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: autorun warns when passed an action": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorun.js :: when effect is an action": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: autorun 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: autorun should not result in loop": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: autorunAsync accepts a scheduling function": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: autorunAsync passes Reaction as an argument to view function": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: autorunAsync warns when passed an action": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: reaction accepts a scheduling function": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: when opts requiresObservable Don't warn when observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: when opts requiresObservable warn when no observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: whenWithTimeout should dispose": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: whenWithTimeout should operate normally": [
+"passed"
+],
+"packages/mobx/__tests__/base/autorunAsync.ts :: whenWithTimeout should timeout": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: #1740, combining extendObservable & decorators": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: 267 (babel) should be possible to declare properties observable outside strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: 288 atom not detected for object property": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: 379, inheritable actions (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: 505, don't throw when accessing subclass fields in super constructor (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: 705 - setter undoing caching (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: @computed.equals (Babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: @observableDeep (Babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: @observableRef (Babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: @observableShallow (Babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: action decorator (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: action decorator on field (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: actionBound binds (Babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: actions are reassignable": [
+"pending"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: babel": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: babel: parameterized computed decorator": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: computed comparer works with decorate (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: computed comparer works with decorate (babel) - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: computed comparer works with decorate (babel) - 3": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: computed getter / setter for plan objects should succeed (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: computed setter problem": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: computed setter should succeed (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: computed value should be the same around changing which was considered equivalent": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: custom action decorator (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: custom action decorator on field (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: decorators": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: enumerability": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: enumerability - workaround": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: inheritance": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: inheritance - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: issue #701": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: issue 191 - shared initializers (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: issue 285 (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: it should support asyncAction (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: observable performance - babel": [
+"pending"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: observable performance - babel - decorators": [
+"pending"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: reusing initializers": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: should not be possible to use @action with getters": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: toJS bug #1413 (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: unbound methods": [
+"passed"
+],
+"packages/mobx/__tests__/base/babel-tests.js :: verify object assign (babel)": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2309 don't trigger oBO for computeds that aren't subscribed to": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2309 onBecomeObserved inconsistencies caseA": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2309 onBecomeObserved inconsistencies caseB": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2309 onBecomeObserved inconsistencies caseC": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2309 onBecomeObserved inconsistencies caseD": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2309 onBecomeObserved inconsistencies caseE": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2309 onBecomeObserved inconsistencies caseE - base": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2309 onBecomeObserved inconsistencies caseF": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2667": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2686 - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #2686 - 3": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #3954 - disposing a chain of reactions from onBecomeUnobserved doesn't overflow the stack": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: #3954 followup - isRunningUnobservations is released even if an onBecomeUnobserved handler throws": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: become-observed work on map with number as key": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: conditional dependencies that come and go keep tracking correctly": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: observers can be removed and re-added repeatedly (lazy observers_ Set)": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: onBecomeObserved cascades through a chain of cached computeds #4547": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: onBecomeObserved fires for a dependency gained by an observed computed in an action #3674": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: onBecomeObserved fires when a computed becomes observed while serving a cached value #4547": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: temporary computed observers do not activate lifecycle hooks": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: the observers_ Set is released once the last observer leaves": [
+"passed"
+],
+"packages/mobx/__tests__/base/become-observed.ts :: works with ObservableSet #3595": [
+"passed"
+],
+"packages/mobx/__tests__/base/cycles.js :: cascading active state (form 1)": [
+"passed"
+],
+"packages/mobx/__tests__/base/cycles.js :: cascading active state (form 2)": [
+"passed"
+],
+"packages/mobx/__tests__/base/cycles.js :: efficient selection": [
+"passed"
+],
+"packages/mobx/__tests__/base/cycles.js :: emulate rendering": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: decorate a property with two decorators": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: decorate should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: decorate should work with Object.create": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: decorate should work with constructor function": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: decorate should work with inheritance through Object.create": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: decorate should work with plain object": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: decorator requires correct types": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: expect warning for missing decorated getter": [
+"passed"
+],
+"packages/mobx/__tests__/base/decorate.js :: throws on undeclared prop": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: 236 - cycles": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: allow array change in autorun": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: allow state changes in autorun": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: cycle1": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: cycle2": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: cycle3": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: cycle4": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: deny array change in view": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: deny state changes in views": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: error handling assistence ": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: error in effect of when is properly cleaned up": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: exception in autorun can be recovered from": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: exception when starting autorun can be recovered from": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: exception1": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: exceptions in computed values can be recovered from": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: global error handling will be skipped when using disableErrorBoundaries - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: global error handling will be skipped when using disableErrorBoundaries - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: issue 86, converging cycles": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: it should be possible to handle exceptions in reaction": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: it should be possible to handle global errors in reactions": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: it should be possible to handle global errors in reactions - 2 - #1480": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: multiple autoruns with exceptions are handled correctly": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: peeking inside autorun doesn't bork (global) state it should clean up correctly": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: peeking inside autorun doesn't bork (global) state it should not break internal consistency when exception occurred": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: peeking inside autorun doesn't bork (global) state it should recover from errors": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: peeking inside autorun doesn't bork (global) state it should update correctly initially": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: peeking inside erroring computed value doesn't bork (global) state": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: slow converging cycle": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: throw error if modification loop": [
+"passed"
+],
+"packages/mobx/__tests__/base/errorhandling.js :: throws when the max iterations over reactions are done": [
+"passed"
+],
+"packages/mobx/__tests__/base/extendObservable.js :: extendObservable notifies about added keys": [
+"passed"
+],
+"packages/mobx/__tests__/base/extendObservable.js :: extendObservable should apply specified decorators": [
+"passed"
+],
+"packages/mobx/__tests__/base/extendObservable.js :: extendObservable should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/extendObservable.js :: extendObservable should work with plain object": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: Default debug names - development": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: Default debug names - production": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: User provided debug names are always respected": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: compareShallow should require types to be equal": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: compareShallow should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: deepEquals should yield correct results for complex objects #1118 - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: deepEquals should yield correct results for complex objects #1118 - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: get administration": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: get atom": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: get atom of an observable object does not subscribe the running derivation": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: get debug name": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: getDebugName(action)": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: names": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: onBecome(Un)Observed - less simple": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: onBecome(Un)Observed simple": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: onBecomeObserved correctly disposes second listener #1537": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: onBecomeObserved correctly disposes second listener #1537 #2": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: onBecomeUnobserved correctly disposes second listener #1537": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: spy 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/extras.js :: treeD": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: FlowCancellationError sanity check": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: cancelled flow should not result in runaway reject": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flow is called with correct context": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flows are cancelled with an instance of FlowCancellationError": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flows can be cancelled - 1 - uncaught cancellation": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flows can be cancelled - 2 - finally clauses are run": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flows can be cancelled - 3 - throw in finally should be caught": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flows can be cancelled - 4 - pending Promise will be ignored": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flows can be cancelled - 5 - flows cancel recursively": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flows can be cancelled - 5 - return before cancel": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: flows yield anything": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: isFlowCancellationError returns true iff the argument is a FlowCancellationError": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: it should support async generator actions": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: it should support asyncAction in classes": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: it should support flow as annotation": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: it should support flow in makeAutoObservable": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: it should support logging": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: it should support throw from async generator": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: it should support throw from yielded promise generator": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: it should support try catch in async generator": [
+"passed"
+],
+"packages/mobx/__tests__/base/flow.js :: verify #2519": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept array": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept array length assignment": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept disposer only removes one registration of the same handler": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept disposers unregister the right handler, in any order": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept map": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept object": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept observable value": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept prevent dispose from breaking current execution": [
+"passed"
+],
+"packages/mobx/__tests__/base/intercept.js :: intercept property additions": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: #2457": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: Extending builtins is not support #2765": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: class - annotations": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: default annotation from options autoBind binds functions, with and without deep": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: default annotation from options deep: false keeps values as refs, also for later extensions": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: default annotation from options defaultDecorator still takes precedence": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: default annotation from options is shared between objects created with equivalent options": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: default annotation from options makeObservable with explicit annotations and options": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: extendObservable can be used late and support non-enumerable getters #2386": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: flowBound #2941": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: flowBound #3271": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: inherited fields are assignable before makeObservable": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable + Object.create #3197": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable + override + annotation cache #2832": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable + overrides + toString": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable + production build #2751": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable + symbolic keys": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable actions can be used for state updaters and state readers": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable allows overrides": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable can be used late and support non-enumerable getters": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable cannot be used on observable objects": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable cannot be used on subclasses": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable has sane defaults": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable respects options.deep #2542'": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeAutoObservable supports autoBind": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeObservable can be used late and support non-enumerable getters": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeObservable doesn't trigger in always mode'": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeObservable has sane defaults": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeObservable picks up annotations": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeObservable respects options.name #2614'": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeObservable supports autoBind": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: makeObservable supports private fields": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: observable actions can be used for state updaters and state readers": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: override": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: override must override": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: subclass - annotation": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: subclass - annotation - override": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: subclass - cannot re-annotate": [
+"passed"
+],
+"packages/mobx/__tests__/base/make-observable.ts :: subclass - cannot redefine property": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: #1650, toString is not treated correctly": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: 540 - extendobservable should not report cycles": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: 761 - deeply nested modifiers work": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: All non-enumerables should be treated equally!": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: as structure": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: as structure view": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: boxed value json": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: compare structurally, ref": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: computed value": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: computed value scope": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: deep enhancer passes primitives through unchanged": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: deep enhancer still wraps functions assigned after creation into autoActions": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: double declare property": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: flat array": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: flat object": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: isBoxedObservable": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: isObservable": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: jest array equals issue": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: jest is behaving correctly": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: jest object equals issue": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: jest object equals issue - reference": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: mobx 3": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: observable1": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: observable3": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: observable4": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: observable5": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: shallow array": [
+"passed"
+],
+"packages/mobx/__tests__/base/makereactive.js :: structural collections": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: #1258 cannot replace maps anymore": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: #1583 map.size not reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: #1858 Map should not be inherited": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: #1980 .replace should invoke autorun": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: #1980 .replace should not breaks entities order!": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: #1980 .replace should not report changed unnecessarily": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: #2112 - iterators should be resilient to concurrent delete operation": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: #2274": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .entries() subscribes for key changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .entries() subscribes for value changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .forEach() subscribes for key changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .forEach() subscribes for value changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .keys() does NOT subscribe for value changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .keys() subscribes for key changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .replace() calls and respects interceptors": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .replace() should reportChanged on key order change": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .toJSON() subscribes for key changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .toJSON() subscribes for value changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .values() subscribes for key changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: .values() subscribes for value changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: 2346 - subscribe to not yet existing map keys": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: 256, map.clear should not be tracked": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: 256, map.merge should be not be tracked for target": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: 308, map keys should be coerced to strings correctly": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: 798, cannot return observable map from computed prop": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: 869, deeply observable map should make added items observables as well": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: NaN as map key": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: can iterate map - entries": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: can iterate map - keys": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: can iterate map - values": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: can iterate maps": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: cleanup": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: deepEqual map": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: esnext iterator helpers support": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: getAtom encapsulation leak test": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: initialization should not violate `enforceActions: \"always\"` - discussion #3255": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: initialize with empty value": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: initialize with entries": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: issue 100": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: issue 116 - has should not throw on invalid keys": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: issue 119 - unobserve before delete": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: issue 1243, .replace should not trigger change on unchanged values": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: issue 893": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: issue 940, should not be possible to change maps outside strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: map crud": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: map getOrInsert": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: map getOrInsertComputed": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: map merge": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: map modifier": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: map modifier with modifier": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: map should support iterall / iterable ": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: maps.values, keys and maps.entries are iterables": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: noop mutations do NOT reportChanges": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: observe collections": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: observe value": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: strict": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: support for ES6 Map": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: toStringTag": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: using deep map": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: using deep map - toJS": [
+"passed"
+],
+"packages/mobx/__tests__/base/map.js :: work with 'toString' key": [
+"passed"
+],
+"packages/mobx/__tests__/base/nested.js :: fix #1535: stale observables": [
+"passed"
+],
+"packages/mobx/__tests__/base/nested.js :: nested computeds should not run unnecessary": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: #1739 - delete and undelete should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: computed props are considered part of collections": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: defineProperty - configurable: false": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: defineProperty - redefine observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: defineProperty - writable: false": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: defineProperty notifies keys observers": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: dynamically adding properties should preserve the original modifiers of an object": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: has and get are reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: keys should be observable when extending": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: keys(object), values(object), entries(object)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api-proxy.js :: toJS respects key changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: #1739 - delete and undelete should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: computed props are considered part of collections": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: defineProperty - configurable: false": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: defineProperty - redefine observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: defineProperty - writable: false": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: defineProperty notifies keys observers": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: dynamically adding properties should preserve the original modifiers of an object": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: entries(array)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: entries(map)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: entries(map) - symbols": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: has and get are reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: keys should be observable when extending": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: keys(array)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: keys(map)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: keys(map) - symbols": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: keys(object), values(object), entries(object)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: keys(set)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: observe & intercept": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: observe & intercept set called multiple times": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: pending keys are cleaned up once they become unobserved": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: toJS respects key changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: values(array)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: values(map)": [
+"passed"
+],
+"packages/mobx/__tests__/base/object-api.js :: values(map) - symbols": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: #328 atom throwing exception if observing stuff in onObserved": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: #3563 reportObserved in batch": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: #3747": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: #502 extendObservable throws on objects created with Object.create(null)": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: #558 boxed observables stay boxed observables": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: #561 test toPrimitive() of observable objects": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: (for objects) keeping computed properties alive does not run before access": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: (for objects) keeping computed properties alive recalculates when accessing it dirty": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: 603 - transaction should not kill reactions": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: Issue 1092 - Should not access attributes of siblings in the prot. chain": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: Issue 1092 - We should be able to define observable on all siblings": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: Issue 1120 - isComputed should return false for a non existing property": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: ObservableArray.replace": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: ObservableArray.splice": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: Observables initialization does not violate `enforceActions: \"always\"`": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: `requiresObservable` takes precedence over global `reactionRequiresObservable` `false` over `true`": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: `requiresObservable` takes precedence over global `reactionRequiresObservable` `true` over `false`": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: `requiresObservable` takes precedence over global `reactionRequiresObservable` `undefined`": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: `requiresReaction` takes precedence over global `computedRequiresReaction` `false` over `true`": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: `requiresReaction` takes precedence over global `computedRequiresReaction` `true` over `false`": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: `requiresReaction` takes precedence over global `computedRequiresReaction` `undefined`": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: argumentless observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: atom events #427": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: autoruns created in autoruns should kick off": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: basic": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: basic2": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: batch": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: box uses equals": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: box uses equals2": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: can create computed with setter": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: can make non-extenible objects observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: change count optimization": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: computed comparer works with decorate (plain)": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: computed comparer works with decorate (plain) - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: computed comparer works with decorate (plain) - 3": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: computed equals function only invoked when necessary": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: computed getter / setter for plan objects should succeed": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: computed values believe NaN === NaN": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: computed values believe deep NaN === deep NaN when using compareStructural": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: computed with asStructure modifier": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: configure({ safeDescriptors: false })": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: delay autorun until end of transaction": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: dynamic": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: dynamic2": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: enforceAction is respected when changing keys of observable object": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: eval in transaction": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: extendObservable should not accept complex objects as second argument": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: forcefully tracked reaction should still yield valid results": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: function props are observable auto actions": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: generator props are observable flows": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: helpful error for self referencing setter": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: iscomputed": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: issue 50": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: issue 71, transacting running transformation": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: keeping computed properties alive caches values on subsequent accesses": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: keeping computed properties alive does not recalculate when dirty": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: keeping computed properties alive does not run before access": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: keeping computed properties alive recalculates when accessing it dirty": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: keeping computed properties alive runs on first access": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: lazy evaluation": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: mobx.observe": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: multiple view dependencies": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: nested observable2": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: object enumerable props": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: observable ignores class instances #2579": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: observables removed": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: observe": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: observe object": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: observe property": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: options can be provided only once": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: prematurely end autorun": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: prematurely ended autoruns are cleaned up properly": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: props1": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: props2": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: props4": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: readme1": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: scope": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: state version does not update on observable creation": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: support computed property getters / setters": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: transaction with inspection": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: transaction with inspection 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: tuples": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: unoptimizable subscriptions are diffed correctly": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: verify array in transaction": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: verify calculation count": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: verify transaction events": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: when": [
+"passed"
+],
+"packages/mobx/__tests__/base/observables.js :: when 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/observe.ts :: observe computed values": [
+"passed"
+],
+"packages/mobx/__tests__/base/observe.ts :: observe disposer can be called from within a listener": [
+"passed"
+],
+"packages/mobx/__tests__/base/observe.ts :: observe disposers unregister the right listener, in any order": [
+"passed"
+],
+"packages/mobx/__tests__/base/observe.ts :: observe object and map properties": [
+"passed"
+],
+"packages/mobx/__tests__/base/observe.ts :: observe value changes report observableKind and debugObjectName": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: 1796 - delete -> recreate computed prop": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: 1796 - delete -> recreate observable prop": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: adding a different key doesn't trigger a pending key": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: correct keys are reported": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: decorate proxies": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: extend proxies": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: for-in operator": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: in operator": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: ownKeys invariant not broken - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: ownKeys invariant not broken - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: predictable 'this' - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: predictable 'this' - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: should react to future key additions - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: should react to future key additions - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: should react to key removal (unless reconfiguraing to empty) - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: should react to key removal (unless reconfiguraing to empty) - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: should react to key removal (unless reconfiguraing to empty) - 2 #2": [
+"passed"
+],
+"packages/mobx/__tests__/base/proxies.js :: type coercion doesn't break": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: #278 do not rerun if expr output doesn't change": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: #278 do not rerun if expr output doesn't change structurally": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: Introduce custom onError for - autorun - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: Introduce custom onError for - autorun - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: Introduce custom onError for - reaction - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: Introduce custom onError for - reaction - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: Introduce custom onError for - reaction - 3": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: Introduce custom onError for - when - 1": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: Introduce custom onError for - when - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: abort listener is removed when a reaction disposes itself": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: basic": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: can dispose reaction on first run": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: can dispose reaction with AbortSignal": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: do not rerun if prev & next expr output is NaN": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: effect debounce + fire immediately is honored": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: effect debounce is honored": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: effect fireImmediately is honored": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: effect is untracked": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: explicit resource management reaction has [Symbol.dispose] and calling it disposes of reaction": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: fireImmediately should not be honored when passed already aborted AbortSignal": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: issue #1148": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: passes Reaction as an argument to effect function": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: passes Reaction as an argument to expression function": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: reaction equals function only invoked when necessary": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: reaction opts requiresObservable Don't warn when observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: reaction opts requiresObservable warn when no observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: reaction stops when its first run aborts the AbortSignal": [
+"passed"
+],
+"packages/mobx/__tests__/base/reaction.js :: reaction uses equals": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: #3761 replace only fires events for actual changes replace only emits delete/add for removed/added values": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: #3761 replace only fires events for actual changes replace still honors interceptors": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: #3761 replace only fires events for actual changes replace with an ES6 Set only emits events for actual changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: #3761 replace only fires events for actual changes replace with an observable Set only emits events for actual changes": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: #3761 replace only fires events for actual changes replace with identical content does not report a change": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: #3761 replace only fires events for actual changes replace with identical content emits no events": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set interceptors Add does not add value if interceptor returned no change": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set interceptors Add respects newValue from interceptor": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set methods are reactive Difference method is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set methods are reactive Intersection method is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set methods are reactive Union method is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set methods are reactive isDisjointFrom method is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set methods are reactive isSubsetOf method is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set methods are reactive isSupersetOf method is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: Observable Set methods are reactive symmetricDifference method is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: The Set object methods do what they are supposed to do set methods preserve receiver order (matches native Set)": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: The Set object methods do what they are supposed to do with ObservableSet #3919": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: The Set object methods do what they are supposed to do with Set-like": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: The Set object methods do what they are supposed to do with native Set": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: cleanup": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: deepEqual set": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: esnext iterator helpers support": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: getAtom": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: mutations are not tracked add": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: mutations are not tracked clear": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: mutations are not tracked delete": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: mutations are not tracked has is still tracked": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: mutations are not tracked replace": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: observe": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: observe add reports the value that was stored in the set": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: observe collections": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: observe value": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: set crud": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: set modifier": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: set should support iterall / iterable ": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: set.clear should not be tracked": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: set.forEach is reactive": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: support for ES6 Set": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: toJS": [
+"passed"
+],
+"packages/mobx/__tests__/base/set.js :: toStringTag": [
+"passed"
+],
+"packages/mobx/__tests__/base/spy.js :: bound actions report correct object (discussions/3140)": [
+"passed"
+],
+"packages/mobx/__tests__/base/spy.js :: computed shouldn't report update unless the value changed #3109": [
+"passed"
+],
+"packages/mobx/__tests__/base/spy.js :: spy error": [
+"passed"
+],
+"packages/mobx/__tests__/base/spy.js :: spy output": [
+"passed"
+],
+"packages/mobx/__tests__/base/spy.js :: spy stop listen from handler, #1459": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: action override can call parent action with super": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: actionBound override can be called after extraction": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: computed override can delegate through multiple parent computeds": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: computed override can delegate to parent computed with super": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: computed override wins when parent constructor reads the same key first": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: computed sibling can read parent computed with super before child computed is read": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: flow override can wait for parent flow before child updates": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: inherited observable accessor remains reactive in subclass": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: manually wrapped action field can be overridden as an ordinary field": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: private computed getters with the same name in parent and subclass are separate getters": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: private observable accessor and private computed getter with the same name do not collide": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: private observable accessors with the same name in parent and subclass are separate fields": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: subclass can add new observable, computed, and action members": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: toJS includes observable accessors of a subclass of a makeObservable class #4248": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators-inheritance.ts :: toJS includes observable accessors of parent and subclass #4248": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: #2159 - computed property keys": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: #4248 toJS handles cycles through @observable accessor fields": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: #4248 toJS includes @observable accessor fields": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: #4248 toJS includes @observable accessor fields after all of them were read": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: #4248 toJS tracks @observable accessor fields": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 1072 - @observable accessor without initial value and observe before first access": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 267 (2022.3) should be possible to declare properties observable outside strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 288 atom not detected for object property": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 373 - fix isObservable for unused computed": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 4616 - @computed decorator should be lazy": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 4616 - @observable accessor should be lazy": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 4616 - autorun reacts to @observable accessor that is lazy on entry": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 4616 - isComputedProp reports lazy @computed before first read": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 4616 - observe on @computed before first read materialises it": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 4616 - observe on @observable accessor before first read materialises it": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 4616 - set on @observable accessor before first read materialises it": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: 705 - setter undoing caching (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: @computed.equals (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: @observableDeep (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: @observableRef (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: @observableShallow (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: @observableShallow - 2 (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: ClassFieldDecorators should NOT work without accessor without legacy compilation": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: Reasonable error for decorator kind mismatch": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: action decorator (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: action decorator on field (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: actionBound binds (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: actionBound binds property function (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: actions are reassignable": [
+"pending"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: annotations": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: box": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: computed setter should succeed": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: custom action decorator (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: custom action decorator on field (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: decorated field can be inherited, but doesn't inherite the effect of decorator": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: decorators": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: enumerability": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: inheritance": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: inheritance overrides observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: issue 165": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: issue 191 - shared initializers (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: issue 285 (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: it should support asyncAction as decorator (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: it should support flow as decorator (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: modern computed setters require an enclosing action": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: multiple inheritance should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: observable performance - ts - decorators": [
+"pending"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: observable private accessors": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: reusing initializers": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: toJS bug #1413 (2022.3)": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: typescript: parameterized computed decorator": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: unbound methods": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: unobserved computed reads should warn with requiresReaction enabled": [
+"passed"
+],
+"packages/mobx/__tests__/base/stage3-decorators.ts :: verify object assign (2022.3) (legacy/field decorator)": [
+"pending"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: #1869": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: action inside reaction in strict mode can modify state": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: actions can modify non-observed state in strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: actions can modify observed state in strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: adding or deleting an observed observable map key outside an action warns in strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: can create objects in strict mode with action": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: cannot create or modify objects in strict mode without action": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: deleting observable set entries outside an action warns in strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: enforceActions 'strict' does not allow changing unobserved observables": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: enforceActions 'strict' should not throw exception while observable array initialization": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction don't warn on autorun tracks invalidation of unbound dependencies": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction don't warn on autorun tracks invalidation of unbound dependencies - also with action": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction don't warn on reads inside a computed": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction don't warn on reads inside an action": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction don't warn when creating a boxed array while a spy is active - #3835": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction warn on reads inside a transaction": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction warn on unsafe reads of observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction warn on unsafe reads of observable also when there are other subscriptions": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: observableRequiresReaction warn on unsafe reads of observable array": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: reactionRequiresObservable warn on reaction creation without dependencies": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: reactions cannot modify state in strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: strict mode checks": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: strict mode should not allow changes outside action": [
+"passed"
+],
+"packages/mobx/__tests__/base/strict-mode.js :: warn on unsafe reads of computed": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: #285 class instances with toJS": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: #285 non-mobx class instances with toJS": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: Correctly converts observable objects with computed values": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: json cycles": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: json cycles when exporting maps as maps": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: json1": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: json2": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: map to JS": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: recurseEverything set to true recurseEverything is no longer supported": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: toJS handles dates": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: toJS handles symbol keys in objects and maps": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: verify #566 solution": [
+"passed"
+],
+"packages/mobx/__tests__/base/tojs.js :: verify already seen": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: #2159 - computed property keys": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: #2485": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 1072 - @observable without initial value and observe before first access": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 267 (typescript) should be possible to declare properties observable outside strict mode": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 288 atom not detected for object property": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 373 - fix isObservable for unused computed": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 379, inheritable actions (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 484 - isObservableObject type guard includes type T": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 484 - observable objects are still type T": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 505, don't throw when accessing subclass fields in super constructor (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 705 - setter undoing caching (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: 803 - actionBound and action preserve type info": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: @computed.equals (TS)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: @observableDeep (TS)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: @observableRef (TS)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: @observableShallow (TS)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: TS - it should support flow as annotation": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: TS - it should support flow as annotation #2": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: TS - it should support flow as function wrapper": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: TS - type inference of Set": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: TS - type inference of observe & intercept functions": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: TS - type inference of reaction opts.equals": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: action decorator (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: action decorator on field (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: actionBound binds (TS)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: actions are reassignable": [
+"pending"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: allow 'as const' for creating tuples for map.replace()": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: allow 'as const' for creating tuples for observable.map()": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: annotations": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: argumentless observable adds undefined to the output type": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: atom clock example": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: box": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: computed .set is only typed when a setter is provided": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: computed comparer works with decorate (TS)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: computed comparer works with decorate (TS) #2": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: computed comparer works with decorate (TS) - 2": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: computed comparer works with decorate (TS) - 3": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: computed getter / setter for plan objects should succeed (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: computed setter should succeed": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: custom action decorator (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: custom action decorator on field (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: decorators": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: enumerability": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: flow support async generators": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: flow support throwing async generators": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: infers tuple type for observable.map() when using array.map": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: inheritance": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: inheritance overrides observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: issue #1122": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: issue 165": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: issue 191 - shared initializers (ts)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: issue 285 (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: it should support asyncAction as decorator (ts)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: map should structurally match ES6 Map": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: multiple inheritance should work": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: observable": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: observable performance - ts": [
+"pending"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: observable performance - ts - decorators": [
+"pending"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: observable.box should keep track of undefined and null in type": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: observable.map() accepts an undefined value with or without options": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: observable.map() accepts optional initial values": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: promised when can be aborted": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: promised when can be cancelled": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: promised when rejects when its first predicate run aborts the signal": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: reusing initializers": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: scope": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: single arg when returns a can timeout": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: single arg when returns a promise": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: sync when can be aborted": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: toJS bug #1413 (TS)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: type inference of the action callback": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: type of flows that return promises": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: typescript - decorate works with Object.create": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: typescript - decorate works with classes": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: typescript - decorate works with objects": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: typescript: parameterized computed decorator": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: unbound methods": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: unobserved computed reads should warn with requiresReaction enabled": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: verify #1528": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: verify object assign (typescript)": [
+"passed"
+],
+"packages/mobx/__tests__/base/typescript-tests.ts :: with initial value observable does not adds undefined to the output type": [
+"passed"
+],
+"packages/mobx/__tests__/base/untracked.ts :: untracked 1": [
+"passed"
+]
+},
+"units": 1130
+}

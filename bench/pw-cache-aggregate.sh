@@ -13,6 +13,18 @@ if ! natives && [ ! -f "$ref" ]; then
   echo "::error::no stored reference $ref: seed baselines/playwright-cache.json and baselines/refs/playwright-cache/ from a tools=all run on main" >&2
   exit 1
 fi
+for f in "$OUT"/cache-fill-"$CORPUS"-*.txt; do
+  if ! grep -Eq '^cache +[0-9]+ files? replayed, [1-9][0-9]* files? stored' "$f"; then
+    echo "::error::$(basename "$f"): the unmeasured run stored nothing, so the measured runs cannot replay" >&2
+    fail=1
+  fi
+done
+for f in "$OUT"/cache-rep-"$CORPUS"-*.txt; do
+  if ! grep -Eq '^cache +[1-9][0-9]* files? replayed, 0 files stored' "$f"; then
+    echo "::error::$(basename "$f"): the measured run did not replay every file: $(grep -h '^cache ' "$f" | head -1)" >&2
+    fail=1
+  fi
+done
 pairs=("vtc-warm:vtc")
 if natives; then
   pairs=("native-warm:playwright --shard" "vtc-warm:vtc" "nocache-warm:vtc (no cache)")

@@ -12,6 +12,9 @@ on:
       corpora:
         description: JSON list of corpora
         default: '["realistic","cobra","echo","gen300"]'
+      vtc_plan_flags:
+        description: Extra flags of the measured vtc plan, such as --build
+        default: ""
   schedule:
     - cron: "17 6 * * 1"
 
@@ -27,6 +30,7 @@ env:
   GOTOOLCHAIN: local
   REPS: ${{ inputs.reps || '5' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+  VTC_PLAN_FLAGS: ${{ inputs.vtc_plan_flags || '' }}
 
 jobs:
   setup:

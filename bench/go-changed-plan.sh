@@ -28,9 +28,10 @@ for id in "${ids[@]}"; do
       go) measure --set "scenario=$scenario" --set "tool=go test" --set "rep=$rep" --set phase=plan --set "change=$id" -- \
         sh -c "go list ./... > '$P/naive.txt'" ;;
       vtc) measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=plan --set "change=$id" -- \
-        shinsoku plan ci --shards 4 --out .shinsoku/plan.json ;;
+        shinsoku plan ci --shards 4 --out .shinsoku/plan.json ${VTC_PLAN_FLAGS:-} ;;
     esac
   done
   cp .shinsoku/plan.json "$P/plan.json"
+  if [ -d .shinsoku/build ]; then cp -r .shinsoku/build "$P/build"; fi
   cd "$WORK"
 done

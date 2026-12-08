@@ -55,7 +55,7 @@ case "$id" in
     case "$corpus" in
       cobra) pkg=doc name=doc ;;
       echo) pkg=middleware name=middleware ;;
-      *) pkg="$(leaf_packages | head -1)" name="$pkg" ;;
+      *) mapfile -t leaves < <(leaf_packages); pkg="${leaves[0]}" name="$pkg" ;;
     esac
     printf 'package %s\n\nimport "testing"\n\nfunc TestBenchInjectedFailure(t *testing.T) {\n\tt.Fatal("injected by orchestrator-bench")\n}\n' "$name" > "$dest/$pkg/zz_bench_injected_test.go"
     git -C "$dest" add -A
@@ -63,7 +63,8 @@ case "$id" in
     ;;
   synth-*)
     k="${id#synth-}"
-    leaf="$(leaf_packages | sed -n "${k}p")"
+    mapfile -t leaves < <(leaf_packages)
+    leaf="${leaves[$((k - 1))]}"
     core="$(printf 'p%03d' "$((k - 1))")"
     for p in "$leaf" "$core"; do
       sed -i "s/^\treturn Base/\treturn 0*$k + Base/" "$dest/$p/$p.go"

@@ -9,6 +9,10 @@ SUITE=playwright CORPUS=realistic K=4
 fail=0
 RAW="$OUT/raw-playwright-changed-parity-$CORPUS.jsonl"
 ref="$(ref_or "playwright-changed/$CORPUS" "$OUT/chgfull-$CORPUS-1.json")"
+if ! natives && [ ! -f "$ref" ]; then
+  echo "::error::no stored reference $ref: seed baselines/playwright-changed.json and baselines/refs/playwright-changed/ from a tools=all run on main" >&2
+  exit 1
+fi
 pairs=("vtc-chg:vtc")
 if natives; then
   pairs=("native-chg:playwright --only-changed --shard" "vtc-chg:vtc" "nsx-chg:nsx")

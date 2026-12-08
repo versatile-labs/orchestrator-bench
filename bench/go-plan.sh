@@ -22,7 +22,7 @@ for ((r = 1; r <= REPS; r++)); do
       go) measure --set scenario=ci-k4 --set "tool=go test" --set "rep=$r" --set phase=plan -- \
         sh -c "go list ./... > '$P/naive.txt'" ;;
       vtc) measure --set scenario=ci-k4 --set tool=vtc --set "rep=$r" --set phase=plan -- \
-        shinsoku plan ci --shards 4 --out .shinsoku/plan.json ${VTC_PLAN_FLAGS:-} ;;
+        env ${VTC_PLAN_ENV:-} shinsoku plan ci --shards 4 --out .shinsoku/plan.json ${VTC_PLAN_FLAGS:-} ;;
     esac
   done
 done

@@ -1,0 +1,9 @@
+{
+  "name": "orchestrator-bench-nsx-jest",
+  "private": true,
+  "description": "Pins the Jest orchestrator of NSXBet/test-orchestrator, installed from npm and run through its CLI.",
+  "license": "MIT",
+  "dependencies": {
+    "@nsxbet/jest-orchestrator": "0.2.1"
+  }
+}

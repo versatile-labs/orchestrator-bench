@@ -5,6 +5,9 @@
 SUITE=jest CORPUS="$1"
 C="$WORK/$CORPUS"
 COMMIT="$("$ROOT/bin/corpus" jest "$CORPUS" "$C")"
+(cd "$ROOT/tools/nsx-jest" && npm ci --ignore-scripts --no-audit --no-fund)
+NSXJ="$ROOT/tools/nsx-jest/node_modules/.bin/jest-orchestrator"
+export NSXJ
 cd "$C"
 npm ci --ignore-scripts --no-audit --no-fund
 if [ "$CORPUS" = mobx ]; then

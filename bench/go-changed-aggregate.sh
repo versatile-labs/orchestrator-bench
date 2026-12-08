@@ -24,7 +24,7 @@ done
   --tools "go test,vtc" "$OUT"/raw-go-changed-*.jsonl || fail=1
 baseline_step go-changed "$OUT"/raw-go-changed-*.jsonl || fail=1
 {
-  echo "### Shards vtc skipped (inputs unchanged since the base)"
+  echo "### Shards where vtc ran no test (inputs unchanged since the base, or nothing affected in the shard)"
   echo
   for CORPUS in "${corpora[@]}"; do
     runs="$(jq -s '[.[] | select(.tool == "vtc" and .phase == "run" and .kind == null)] | length' "$OUT"/raw-go-changed-shard-"$CORPUS"-*.jsonl || echo 0)"

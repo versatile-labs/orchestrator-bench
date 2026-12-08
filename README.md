@@ -13,6 +13,7 @@ same outcome for each test. A run that drops, doubles or changes a test fails it
 |---|---|---|---|
 | Go (`go.yml`) | `go test ./...` | [vtc](https://github.com/versatile-sh/vtc) (built from `main` in the job) | [cobra](https://github.com/spf13/cobra) `v1.10.2`, [echo](https://github.com/labstack/echo) `v5.4.7`, and a generated module of 300 packages (`corpora/gen300`) |
 | Playwright (`playwright.yml`) | `npx playwright test`, and `npx playwright test --shard=i/4` | vtc's Playwright split, [NSXBet/test-orchestrator](https://github.com/NSXBet/test-orchestrator) (`@nsxbet/playwright-orchestrator` 2.0.1, from npm) | A generated suite (`corpora/playwright`): 135 tests in 10 files against a local static app, with seeded, skewed durations, one `describe.serial` group, one serial file and one skipped test |
+| Playwright, one change (`playwright-changed.yml`) | `npx playwright test --only-changed=<base>`, in one job and with `--shard=i/4` | vtc's Playwright split with `plan --since <base>`, and the same other orchestrator over the `--only-changed` list | The same suite in a scratch repository: the base adds `tests/stamp.ts`, imported by two spec files; the change edits it and a third spec file, so it reaches three spec files |
 | Jest (`jest.yml`) | `npx jest` and `npx jest --shard=i/4` | vtc's Jest split | [mobx](https://github.com/mobxjs/mobx) at a pinned commit (MIT) |
 
 The orchestrators are installed and run as their own documentation describes; no code of theirs is
@@ -25,6 +26,7 @@ copied here. Only the orchestrators' public commands are used.
 | `warm` (Go) | Nothing changed since the previous run: go's test cache is primed by one unmeasured run of each tool, then each measured run replays it |
 | `cold` (Go) | A fresh, empty `GOCACHE` before every run, and `-count=1`: everything compiles and every test runs |
 | `ci-k4` | The suite split over four CI jobs. The plain baseline is a naive split (Go: every fourth package of `go list ./...`; Playwright and Jest: their own `--shard=i/4`). A tool with a planning step runs it in a plan job; one unmeasured full run first records the timings each timing-aware tool plans from |
+| `ci-k4-changed` (Playwright) | Four CI jobs after one change: one unmeasured run of the base records the timings, then each tool plans and runs only the tests the change reaches. `--only-changed` in one job is the parity reference, and the plan job fails if it does not reach exactly the three spec files the change touches |
 | `one-machine` (Jest) | The whole suite in one job: `npx jest` against `shinsoku jest run` |
 | Playwright `playwright (1 job)` | The whole suite in one job with plain `npx playwright test`; it is the reference of the parity checks |
 

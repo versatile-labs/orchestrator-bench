@@ -52,6 +52,9 @@ REFS = {
     "playwright": [
         (r"^full-(?P<c>.+)-1\.json$", "playwright", "{c}", False),
     ],
+    "playwright-changed": [
+        (r"^chgfull-(?P<c>.+)-1\.json$", "playwright", "{c}", False),
+    ],
 }
 
 

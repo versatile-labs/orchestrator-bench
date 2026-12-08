@@ -59,6 +59,7 @@ case "$CORPUS" in
           mkdir -p "$C/node_modules/@playwright"
           ln -sfn "$R/node_modules/@playwright/test" "$C/node_modules/@playwright/test"
           cp "$ROOT/corpora/playwright/shims/sveltekit.setup.js" "$C/bench.setup.js"
+          (cd "$C" && node test/playwright/setup.js)
           ;;
         astro)
           (cd "$R" && pnpm run build)

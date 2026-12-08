@@ -5,12 +5,13 @@
 . "$(dirname "$0")/jest-setup.sh"
 I="$2"
 RAW="$OUT/raw-jest-shard-$CORPUS-$I.jsonl"
+jest_env
 mkdir -p .shinsoku
 if [ -f "$WORK/plan/plan-jest-$CORPUS/jest-times.json" ]; then
   cp "$WORK/plan/plan-jest-$CORPUS/jest-times.json" .shinsoku/jest-times.json
 fi
 for ((r = 1; r <= REPS; r++)); do
-  for tool in $(rotate "$r" jest vtc nsx); do
+  for tool in $(rotate_measured "$r" jest vtc nsx); do
     case "$tool" in
       jest)
         measure --set scenario=ci-k4 --set "tool=jest --shard" --set "rep=$r" --set phase=run --set "shard=$I" -- \

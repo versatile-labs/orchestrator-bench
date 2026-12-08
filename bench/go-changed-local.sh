@@ -3,12 +3,15 @@
 # One machine, one commit changed: go test ./... against vtc run --affected --base <parent> --force-selection.
 # changed-cold: fresh GOCACHE (a fresh CI runner). changed-warm: GOCACHE restored from the tool's own run
 # of the parent (like actions/cache). Each listed change is one repetition; the injected failure is its own case.
+# With BENCH_TOOLS=vtc only vtc runs and parity reads the stored reference of each change.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
 SUITE=go CORPUS="$1"
 RAW="$OUT/raw-go-changed-local-$CORPUS.jsonl"
 mapfile -t ids < <(awk -v c="$CORPUS" '$1 == c { print $2 }' "$ROOT/corpora/go/changes.txt")
 ids+=(fail)
+record_env "go=$(go env GOVERSION)"
+calibrate
 fail=0
 r=0
 for id in "${ids[@]}"; do
@@ -18,7 +21,7 @@ for id in "${ids[@]}"; do
   COMMIT="$(git -C "$C" rev-parse HEAD)"
   cd "$C"
   git -c advice.detachedHead=false checkout -q "$base"
-  for tool in go vtc; do
+  for tool in $(measured go vtc); do
     rm -rf "$WORK/gocache-parent-$tool" .shinsoku
     if [ "$tool" = go ]; then
       GOCACHE="$WORK/gocache-parent-$tool" go test -json ./... > /dev/null 2>&1 || true
@@ -31,7 +34,7 @@ for id in "${ids[@]}"; do
   for kind in changed-cold changed-warm; do
     scenario="$kind"
     if [ "$id" = fail ]; then scenario="$kind-injected-failure"; fi
-    for tool in $(rotate "$r" go vtc); do
+    for tool in $(rotate_measured "$r" go vtc); do
       export GOCACHE="$WORK/gocache-run"
       rm -rf "$GOCACHE" .shinsoku
       if [ "$kind" = changed-warm ]; then
@@ -50,7 +53,7 @@ for id in "${ids[@]}"; do
           ;;
       esac
     done
-    parity go --failing-only --ref "$OUT/chg-go-$CORPUS-$scenario-$rep.json" --got "$OUT/chg-vtc-$CORPUS-$scenario-$rep/steps/*.json" \
+    parity go --failing-only --ref "$(ref_or "go-changed/$CORPUS-$scenario-$rep" "$OUT/chg-go-$CORPUS-$scenario-$rep.json")" --got "$OUT/chg-vtc-$CORPUS-$scenario-$rep/steps/*.json" \
       --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" || fail=1
   done
   cd "$WORK"

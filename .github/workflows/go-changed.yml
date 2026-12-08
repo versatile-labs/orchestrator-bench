@@ -4,14 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       reps:
-        description: Measured repetitions per tool (at least 5 for a published number)
-        default: "5"
+        description: Measured repetitions per tool (at least 5 for a published number or a new baseline)
+        default: "3"
+      tools:
+        description: vtc measures only vtc and compares it with baselines/; all re-measures every tool and writes a new baseline artifact
+        type: choice
+        options: [vtc, all]
+        default: vtc
       vtc_ref:
         description: Branch, tag or commit of versatile-sh/vtc
         default: main
       corpora:
-        description: JSON list of corpora
-        default: '["realistic","cobra","echo","gen300"]'
+        description: JSON list of corpora (realistic, cobra, echo, gen300)
+        default: '["realistic"]'
   schedule:
     - cron: "17 6 * * 1"
 
@@ -25,7 +30,8 @@ concurrency:
 env:
   GO_VERSION: "1.27.3"
   GOTOOLCHAIN: local
-  REPS: ${{ inputs.reps || '5' }}
+  REPS: ${{ inputs.reps || '3' }}
+  BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
 
 jobs:
@@ -41,11 +47,12 @@ jobs:
           cache: false
       - id: corpora
         env:
-          CORPORA: ${{ inputs.corpora || '["realistic","cobra","echo","gen300"]' }}
+          CORPORA: ${{ inputs.corpora || '["realistic"]' }}
         run: echo "list=$CORPORA" >> "$GITHUB_OUTPUT"
       - run: |
           mkdir -p "$RUNNER_TEMP/tools"
           bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+          (cd tools/calibrate && go build -trimpath -o "$RUNNER_TEMP/tools/calibrate" .)
           bin/gen-tarball "$RUNNER_TEMP/tools/gen300.tgz" -n 300 -mix skewed
           bin/gen-tarball "$RUNNER_TEMP/tools/realistic.tgz" -n 200 -mix realistic -seed 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -70,7 +77,7 @@ jobs:
         with:
           name: gochg-tools
           path: ${{ runner.temp }}/tools
-      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
       - run: bench/go-changed-local.sh "${{ matrix.corpus }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -96,7 +103,7 @@ jobs:
         with:
           name: gochg-tools
           path: ${{ runner.temp }}/tools
-      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
       - run: bench/go-changed-plan.sh "${{ matrix.corpus }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -128,7 +135,7 @@ jobs:
           name: gochg-plan-${{ matrix.corpus }}
           path: ${{ runner.temp }}/work/plan
       - run: |
-          chmod +x "$RUNNER_TEMP/tools/shinsoku"
+          chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
       - run: bench/go-changed-shard.sh "${{ matrix.corpus }}" "${{ matrix.shard }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -156,3 +163,8 @@ jobs:
         with:
           name: results-go-changed
           path: results/go-changed.json
+      - if: ${{ !cancelled() && inputs.tools == 'all' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines-go-changed
+          path: baselines-new

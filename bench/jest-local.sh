@@ -2,12 +2,16 @@
 # Usage: bench/jest-local.sh <corpus>
 # One machine: npx jest against shinsoku jest run, warm (Jest's transform cache primed) and cold (--no-cache).
 # Also writes the timings the CI shards plan from, and measures the planning step of
-# NSXBet's jest-orchestrator (discover and assign) for the CI k=4 scenario.
+# NSXBet's jest-orchestrator (discover and assign) for the CI k=4 scenario. With BENCH_TOOLS=vtc only vtc
+# runs, parity reads the stored reference and the CI shards get only vtc's timings.
 # shellcheck source=bench/jest-setup.sh
 . "$(dirname "$0")/jest-setup.sh"
 RAW="$OUT/raw-jest-local-$CORPUS.jsonl"
 fail=0
-npx jest --json --outputFile="$WORK/prime.json" > /dev/null 2>&1 || true
+jest_env
+if natives; then
+  npx jest --json --outputFile="$WORK/prime.json" > /dev/null 2>&1 || true
+fi
 shinsoku jest run --out .shinsoku/jest-prime || true
 for scenario in warm cold; do
   extra=()
@@ -15,7 +19,7 @@ for scenario in warm cold; do
     extra=(--no-cache)
   fi
   for ((r = 1; r <= REPS; r++)); do
-    for tool in $(rotate "$r" jest vtc); do
+    for tool in $(rotate_measured "$r" jest vtc); do
       case "$tool" in
         jest)
           measure --set "scenario=$scenario" --set tool=jest --set "rep=$r" --set phase=run -- \
@@ -29,7 +33,7 @@ for scenario in warm cold; do
           ;;
       esac
     done
-    parity jest --root "$C" --ref "$OUT/jest-$CORPUS-$scenario-$r.json" --got ".shinsoku/jest-$scenario-r$r/*/report-*.json" \
+    parity jest --root "$C" --ref "$(ref_or "jest/$CORPUS-$scenario" "$OUT/jest-$CORPUS-$scenario-$r.json")" --got ".shinsoku/jest-$scenario-r$r/*/report-*.json" \
       --set "scenario=$scenario" --set tool=vtc --set "rep=$r" || fail=1
   done
 done
@@ -44,6 +48,9 @@ if [ "${#timed[@]}" -gt 0 ]; then
   shinsoku jest times merge "${timed[@]}" --out "$OUT/plan-jest-$CORPUS/jest-times.json"
 else
   echo "no passing vtc record left timings: the CI shards plan without them" >&2
+fi
+if ! natives; then
+  exit "$fail"
 fi
 P="$OUT/plan-jest-$CORPUS"
 "$NSXJ" discover --root . --output "$WORK/nsx-tests.json" || true

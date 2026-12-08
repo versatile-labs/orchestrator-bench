@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: bench/pw-shard.sh <corpus> <shard from 0>
 # One CI shard of each tool, rotated each repetition: Playwright --shard, vtc and NSXBet/test-orchestrator.
+# With BENCH_TOOLS=vtc only vtc runs.
 # shellcheck source=bench/pw-setup.sh
 . "$(dirname "$0")/pw-setup.sh"
 I="$2"
@@ -8,9 +9,12 @@ RAW="$OUT/raw-playwright-shard-$CORPUS-$I.jsonl"
 P="$WORK/plan/plan-$CORPUS"
 mkdir -p .shinsoku
 cp "$P/vtc-plan.json" .shinsoku/playwright-plan.json
-jq -r --arg k "$((I + 1))" '.testListFiles[$k] // ""' "$P/nsx-assignment.json" > "$WORK/nsx-list.txt"
+pw_env
+if natives; then
+  jq -r --arg k "$((I + 1))" '.testListFiles[$k] // ""' "$P/nsx-assignment.json" > "$WORK/nsx-list.txt"
+fi
 for ((r = 1; r <= REPS; r++)); do
-  for tool in $(rotate "$r" native vtc nsx); do
+  for tool in $(rotate_measured "$r" native vtc nsx); do
     case "$tool" in
       native)
         measure --set "scenario=$SCEN" --set "tool=playwright --shard" --set "rep=$r" --set phase=run --set "shard=$I" -- \

@@ -5,7 +5,8 @@ Usage: balance --ref REPORT --shards K --got REPORT... --record FILE [--set k=v 
 
 A shard's work is the sum of the durations of the final attempts of its tests, read from its
 JSON report. The ideal is the lower bound of any split into K shards: the longest test, or the
-total divided by K, whichever is larger. The ratio slowest/ideal is 1.00 at best.
+total divided by K, whichever is larger. The ratio slowest/ideal is 1.00 at best. A --ref named
+*.ref.json is a stored reference (bin/parity --dump) and gives its recorded durations.
 """
 
 import argparse
@@ -17,6 +18,8 @@ import os
 def durations(path):
     with open(path) as f:
         report = json.load(f)
+    if path.endswith(".ref.json"):
+        return report.get("durations_s", [])
     out = []
 
     def walk(suite):

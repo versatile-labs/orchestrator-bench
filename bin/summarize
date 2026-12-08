@@ -4,7 +4,7 @@
 Usage: summarize --suite NAME --out results/NAME.json [--markdown FILE] [--commit SHA] RAW.jsonl...
 
 A raw line carries tool, scenario, corpus, rep and phase (plan or run), and shard for
-sharded runs. One repetition of a sharded tool costs the slowest plan plus the slowest
+sharded runs; lines of another kind (calibration, env) are read by bin/baseline only. One repetition of a sharded tool costs the slowest plan plus the slowest
 shard in wall time, and the sum of every job in CPU time; its memory is the largest job.
 The result of a tool in a scenario is the median over its repetitions.
 """
@@ -27,7 +27,11 @@ def load(paths):
                 if not line:
                     continue
                 rec = json.loads(line)
-                {"parity": parity, "balance": balance}.get(rec.get("kind"), measures).append(rec)
+                kind = rec.get("kind")
+                if kind is None:
+                    measures.append(rec)
+                elif kind in ("parity", "balance"):
+                    {"parity": parity, "balance": balance}[kind].append(rec)
     return measures, parity, balance
 
 

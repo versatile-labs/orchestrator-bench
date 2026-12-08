@@ -40,9 +40,9 @@ vtc runs with its documented defaults, except that its split Go steps ask for fo
   scenario, the sum over every job of the repetition.
 - **RAM**: the peak, sampled every 50 ms, of the RSS summed over every process of that cgroup (the
   PSS is kept in the JSON). For a sharded scenario, the largest job.
-- **Repetitions**: at least five measured repetitions per tool, interleaved: within a job the tools
-  take turns and the order rotates each repetition. Results are medians; the raw value of every
-  repetition is kept in the JSON.
+- **Repetitions**: interleaved: within a job the tools take turns and the order rotates each
+  repetition. Results are medians; the raw value of every repetition is kept in the JSON. A
+  published number and a new baseline use at least five repetitions; a routine vtc run uses three.
 - **Same runner**: every tool of a scenario runs in the same job on the same VM, except across
   shards, where each shard is its own `ubuntu-24.04` job and all tools run in each.
 - Installs, browser downloads, corpus checkout and `go mod download` happen before any measurement.
@@ -57,6 +57,35 @@ Jest's `--json`) and compares, test by test, the set of tests and the outcome of
 side is the union of its shards. A test missing, extra, run twice or with another outcome is a `DIFF`
 and fails the job. Go package results are merged across shards, since a package cut by test runs in
 several.
+
+A run that measures only vtc has no plain run of its own: it proves parity against the stored
+reference of the plain run, `baselines/refs/<workflow>/*.ref.json` (for `go-changed`, the failing
+tests of each change).
+
+## Stored baselines
+
+The plain runners and the other orchestrators do not change when vtc does, so they are measured once
+and stored in `baselines/<workflow>.json`: per corpus, scenario and tool the medians (rep 0 excluded),
+`n`, the runs they came from, the runner image and the versions they ran with (Go for the Go
+workflows; Node, Jest or Playwright, and the other orchestrator for the JavaScript ones), and the
+runner-speed calibration. `bin/baseline write` produces it from a run's artifacts.
+
+Each workflow takes `tools`:
+
+| `tools` | Measures | Then |
+|---|---|---|
+| `vtc` (default) | vtc only; the other tools' steps, and the Playwright `full` job, are skipped | The aggregate compares vtc with the stored baseline (`bin/baseline compare`) |
+| `all` | Every tool, as before | The aggregate also uploads the artifact `baselines-<workflow>`: copy it into `baselines/` and commit, from a run on `main` only |
+
+Every job that runs vtc first runs `tools/calibrate`, a fixed single-threaded loop of about one
+second. The aggregate divides each job's wall and CPU time by that job's calibration over the
+baseline's, so a slower runner does not read as a slower vtc. A baseline without a calibration (the
+first one, seeded from runs that predate it) is compared without normalising, and says so.
+
+The baseline is stale when this run's runner image or a version listed in `STALE_KEYS` of
+`bin/baseline` differs from the one stored: the aggregate fails and names the difference. A corpus
+with no stored baseline fails the same way. Both are fixed by a run with `tools=all`. The hosted
+runner image changes about once a week, so expect to refresh the baseline that often.
 
 ## Reading the results
 
@@ -76,11 +105,13 @@ No published run yet.
 The workflows run on `workflow_dispatch` and every Monday; nothing runs on a push except a lint.
 
 ```sh
-gh workflow run go.yml -f reps=5
+gh workflow run go.yml -f vtc_ref=my-branch
 gh workflow run playwright.yml
-gh workflow run jest.yml
+gh workflow run jest.yml -f tools=all -f reps=5 -f corpora='["realistic","mobx"]'
 ```
 
+By default a run measures vtc only, three repetitions, on the `realistic` corpus of each workflow;
+`corpora` adds the others (Go: `cobra`, `echo`, `gen300`; Jest: `mobx`; Playwright: `nsx-basic`).
 `vtc_ref` picks another vtc branch, tag or commit. Nothing here is meant to run on a laptop: the
 measurement needs a runner with passwordless `sudo` for its cgroup.
 

@@ -4,14 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       reps:
-        description: Measured repetitions per tool (at least 5 for a published number)
-        default: "5"
+        description: Measured repetitions per tool (at least 5 for a published number or a new baseline)
+        default: "3"
+      tools:
+        description: vtc measures only vtc and compares it with baselines/; all re-measures every tool and writes a new baseline artifact
+        type: choice
+        options: [vtc, all]
+        default: vtc
       vtc_ref:
         description: Branch, tag or commit of versatile-sh/vtc
         default: main
       corpora:
-        description: JSON list of corpora
-        default: '["realistic","mobx"]'
+        description: JSON list of corpora (realistic, mobx)
+        default: '["realistic"]'
   schedule:
     - cron: "57 4 * * 1"
 
@@ -26,9 +31,10 @@ env:
   GO_VERSION: "1.27.3"
   GOTOOLCHAIN: local
   NODE_VERSION: "24"
-  REPS: ${{ inputs.reps || '5' }}
+  REPS: ${{ inputs.reps || '3' }}
+  BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
-  CORPORA: ${{ inputs.corpora || '["realistic","mobx"]' }}
+  CORPORA: ${{ inputs.corpora || '["realistic"]' }}
 
 jobs:
   setup:
@@ -42,6 +48,7 @@ jobs:
       - run: |
           mkdir -p "$RUNNER_TEMP/tools"
           bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+          (cd tools/calibrate && go build -trimpath -o "$RUNNER_TEMP/tools/calibrate" .)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jest-tools
@@ -53,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        corpus: ${{ fromJSON(inputs.corpora || '["realistic","mobx"]') }}
+        corpus: ${{ fromJSON(inputs.corpora || '["realistic"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -63,7 +70,7 @@ jobs:
         with:
           name: jest-tools
           path: ${{ runner.temp }}/tools
-      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
       - run: bench/jest-local.sh "${{ matrix.corpus }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -78,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        corpus: ${{ fromJSON(inputs.corpora || '["realistic","mobx"]') }}
+        corpus: ${{ fromJSON(inputs.corpora || '["realistic"]') }}
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,7 +100,7 @@ jobs:
         with:
           name: jest-out-local-${{ matrix.corpus }}
           path: ${{ runner.temp }}/work/plan
-      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
       - run: bench/jest-shard.sh "${{ matrix.corpus }}" "${{ matrix.shard }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -118,3 +125,8 @@ jobs:
         with:
           name: results-jest
           path: results/jest.json
+      - if: ${{ !cancelled() && inputs.tools == 'all' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines-jest
+          path: baselines-new

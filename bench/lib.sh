@@ -1,19 +1,90 @@
 # shellcheck shell=bash
-# Shared setup of the bench scripts: folders, the measure wrapper and the repetition order.
+# Shared setup of the bench scripts: folders, the measure wrapper, the repetition order, the tool
+# selection (BENCH_TOOLS=vtc measures vtc only, all measures every tool), calibration and versions.
 set -euo pipefail
 ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 BASE="${RUNNER_TEMP:-/tmp/orchestrator-bench}"
 WORK="$BASE/work"
 OUT="$BASE/out"
 TOOLS="$BASE/tools"
-REPS="${REPS:-5}"
+REPS="${REPS:-3}"
+BENCH_TOOLS="${BENCH_TOOLS:-vtc}"
 mkdir -p "$WORK" "$OUT" "$TOOLS"
 if [ -x "$TOOLS/shinsoku" ]; then
   export PATH="$TOOLS:$PATH"
 fi
 
 measure() {
-  "$ROOT/bin/measure" --out "$RAW" --set "suite=$SUITE" --set "corpus=$CORPUS" --set "commit=$COMMIT" "$@"
+  "$ROOT/bin/measure" --out "$RAW" --set "suite=$SUITE" --set "corpus=$CORPUS" --set "commit=$COMMIT" \
+    --set "job=$(basename "$RAW" .jsonl)" "$@"
+}
+
+natives() {
+  [ "$BENCH_TOOLS" = all ]
+}
+
+measured() {
+  if natives; then
+    printf '%s\n' "$@"
+  else
+    printf 'vtc\n'
+  fi
+}
+
+rotate_measured() {
+  local r="$1" items
+  shift
+  mapfile -t items < <(measured "$@")
+  rotate "$r" "${items[@]}"
+}
+
+ref_or() {
+  if natives; then
+    printf '%s\n' "$2"
+  else
+    printf '%s\n' "$ROOT/baselines/refs/$1.ref.json"
+  fi
+}
+
+calibrate() {
+  if [ -x "$TOOLS/calibrate" ]; then
+    "$ROOT/bin/measure" --out "$RAW" --set kind=calibration --set "suite=$SUITE" --set "corpus=$CORPUS" \
+      --set "job=$(basename "$RAW" .jsonl)" -- "$TOOLS/calibrate" > /dev/null || true
+  fi
+}
+
+record_env() {
+  local args=(
+    --arg job "$(basename "$RAW" .jsonl)" --arg suite "$SUITE" --arg corpus "$CORPUS"
+    --arg runner_image "${ImageOS:-unknown}/${ImageVersion:-unknown}"
+    --arg vtc_sha "$(cat "$TOOLS/vtc.sha" 2> /dev/null || echo unknown)" --arg vtc_ref "${VTC_REF:-}"
+    --arg bench_commit "${GITHUB_SHA:-local}" --arg run_id "${GITHUB_RUN_ID:-local}"
+  )
+  local kv
+  for kv in "$@"; do
+    args+=(--arg "${kv%%=*}" "${kv#*=}")
+  done
+  jq -cn "${args[@]}" '$ARGS.named + {kind: "env"}' >> "$RAW"
+}
+
+baseline_step() {
+  local workflow="$1" summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+  shift
+  if natives; then
+    "$ROOT/bin/baseline" write --workflow "$workflow" --out "$ROOT/baselines-new" --keep "$ROOT/baselines/$workflow.json" "$OUT" || return 1
+    {
+      echo "### New baseline"
+      echo
+      echo "This run measured every tool on \`${GITHUB_REF_NAME:-local}\`. The artifact \`baselines-$workflow\` holds"
+      echo "\`$workflow.json\` and \`refs/$workflow/\`: copy them into \`baselines/\` and commit, from a run on main only."
+      echo
+    } >> "$summary"
+    if [ -f "$ROOT/baselines/$workflow.json" ]; then
+      "$ROOT/bin/baseline" compare --workflow "$workflow" --baseline "$ROOT/baselines/$workflow.json" --markdown "$summary" "$@" || true
+    fi
+  else
+    "$ROOT/bin/baseline" compare --workflow "$workflow" --baseline "$ROOT/baselines/$workflow.json" --markdown "$summary" --strict "$@"
+  fi
 }
 
 parity() {

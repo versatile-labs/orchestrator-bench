@@ -2,6 +2,7 @@
 """Prove that an orchestrated run executed the same tests, with the same results, as the plain run.
 
 Usage: parity go|playwright|jest --ref FILE... --got FILE... [--root DIR] [--failing-only] [--record FILE --set k=v ...]
+       parity go|playwright|jest --ref FILE... --dump FILE [--root DIR] [--failing-only]
 
 Each side is the union of its files (one per shard), counted as a multiset: a test file that
 Jest runs in two projects counts twice on both sides. A Go package result is merged across
@@ -10,6 +11,10 @@ doubled, fewer is dropped, one the reference never ran is extra: any of these is
 exits 1. Only different outcomes is CHANGED: printed and recorded, exit 0. With
 --failing-only (a selection may skip unaffected tests) every failure of the reference must
 fail on the other side, else DIFF.
+
+A reference file named *.ref.json is a stored reference (baselines/refs/): the merged tests
+of an earlier native run, written by --dump, so a run that measures only vtc still proves
+parity. With --failing-only a dump keeps only the failing tests and the total count.
 """
 
 import argparse
@@ -79,10 +84,24 @@ def jest_tests(path, root):
     return out
 
 
+STORED = ".ref.json"
+
+
+def stored(path):
+    with open(path) as f:
+        ref = json.load(f)
+    return ref.get("tests", {}), int(ref.get("units", 0)), ref.get("durations_s", [])
+
+
 def union(paths, reader, kind):
     merged = defaultdict(list)
     packages = {}
     for path in paths:
+        if path.endswith(STORED):
+            tests, _, _ = stored(path)
+            for key, statuses in tests.items():
+                merged[key].extend(statuses)
+            continue
         for key, status in reader(path):
             if kind == "go" and " " not in key:
                 packages[key] = "fail" if "fail" in (packages.get(key), status) else status
@@ -105,7 +124,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("kind", choices=["go", "playwright", "jest"])
     parser.add_argument("--ref", nargs="+", required=True)
-    parser.add_argument("--got", nargs="+", required=True)
+    parser.add_argument("--got", nargs="+")
+    parser.add_argument("--dump", help="write the merged reference to this *.ref.json file and exit")
     parser.add_argument("--root", default="")
     parser.add_argument("--failing-only", action="store_true")
     parser.add_argument("--record")
@@ -114,15 +134,23 @@ def main():
 
     readers = {"go": go_tests, "playwright": playwright_tests, "jest": lambda p: jest_tests(p, args.root)}
     reader = readers[args.kind]
+    if args.dump:
+        write_ref(args.kind, expand(args.ref), reader, args.failing_only, args.dump)
+        return
+    if not args.got:
+        parser.error("--got is required without --dump")
     lost, changed = [], []
+    ref_files = expand(args.ref)
+    stored_units = 0
     try:
-        ref = union(expand(args.ref), reader, args.kind)
+        ref = union(ref_files, reader, args.kind)
         got = union(expand(args.got), reader, args.kind)
+        stored_units = sum(stored(p)[1] for p in ref_files if p.endswith(STORED))
     except (OSError, ValueError) as err:
         ref, got = {}, {}
         lost.append(f"unreadable: {err}")
 
-    if not ref:
+    if not ref and not stored_units:
         lost.append("reference has no tests")
     if args.failing_only:
         for key in sorted(ref):
@@ -140,7 +168,7 @@ def main():
             elif sorted(r) != sorted(g):
                 changed.append(f"changed: {key} {', '.join(sorted(r))} -> {', '.join(sorted(g))}")
 
-    units = sum(len(v) for v in ref.values())
+    units = stored_units or sum(len(v) for v in ref.values())
     failed_ref = sum(1 for v in ref.values() for s in v if s in FAILED)
     verdict = "DIFF" if lost else ("CHANGED" if changed else "SAME")
     labels = dict(item.partition("=")[::2] for item in args.set)
@@ -158,6 +186,40 @@ def main():
         with open(args.record, "a") as f:
             f.write(json.dumps(record, sort_keys=True) + "\n")
     sys.exit(1 if lost else 0)
+
+
+def write_ref(kind, files, reader, failing_only, path):
+    ref = union(files, reader, kind)
+    units = sum(len(v) for v in ref.values())
+    if failing_only:
+        ref = {k: v for k, v in ref.items() if any(s in FAILED for s in v)}
+    out = {"kind": kind, "failing_only": failing_only, "units": units,
+           "sources": sorted(os.path.basename(p) for p in files), "tests": {k: sorted(ref[k]) for k in sorted(ref)}}
+    if kind == "playwright":
+        out["durations_s"] = [d for p in files for d in playwright_durations(p)]
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(out, f, indent=0, sort_keys=True)
+        f.write("\n")
+    print(f"parity {kind}: wrote {path}, {units} reference runs, {len(out['tests'])} kept")
+
+
+def playwright_durations(path):
+    with open(path) as f:
+        report = json.load(f)
+    out = []
+
+    def walk(suite):
+        for spec in suite.get("specs", []):
+            for test in spec.get("tests", []):
+                if test.get("results"):
+                    out.append(round(test["results"][-1].get("duration", 0) / 1000, 3))
+        for child in suite.get("suites", []):
+            walk(child)
+
+    for top in report.get("suites", []):
+        walk(top)
+    return out
 
 
 if __name__ == "__main__":

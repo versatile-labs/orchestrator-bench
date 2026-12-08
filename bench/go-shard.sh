@@ -10,11 +10,16 @@ RAW="$OUT/raw-go-shard-$CORPUS-$I.jsonl"
 P="$WORK/plan-$CORPUS"
 cd "$C"
 go mod download
+record_env "go=$(go env GOVERSION)"
+calibrate
 mkdir -p .shinsoku
 cp "$P/plan.json" .shinsoku/plan.json
-pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"
+pkgs=""
+if natives; then
+  pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"
+fi
 for ((r = 1; r <= REPS; r++)); do
-  for tool in $(rotate "$r" go vtc); do
+  for tool in $(rotate_measured "$r" go vtc); do
     export GOCACHE="$WORK/gocache-$r-$tool"
     rm -rf "$GOCACHE"
     case "$tool" in

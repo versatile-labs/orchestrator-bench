@@ -36,6 +36,12 @@ esac
 cd "$C"
 npx playwright install --with-deps chromium
 
+pw_env() {
+  record_env "node=$(node --version)" "playwright=$(jq -r .version node_modules/@playwright/test/package.json)" \
+    "peer=$(jq -r '.packages["node_modules/@nsxbet/playwright-orchestrator"].version' "$ROOT/corpora/playwright/package-lock.json")"
+  calibrate
+}
+
 pw_json() {
   local out="$1"
   shift

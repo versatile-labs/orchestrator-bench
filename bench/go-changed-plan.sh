@@ -8,6 +8,8 @@ SUITE=go CORPUS="$1"
 RAW="$OUT/raw-go-changed-plan-$CORPUS.jsonl"
 mapfile -t ids < <(awk -v c="$CORPUS" '$1 == c { print $2 }' "$ROOT/corpora/go/changes.txt")
 ids+=(fail)
+record_env "go=$(go env GOVERSION)"
+calibrate
 r=0
 for id in "${ids[@]}"; do
   if [ "$id" = fail ]; then rep=fail scenario=ci-k4-changed-injected-failure; else r=$((r + 1)) rep="$r" scenario=ci-k4-changed; fi
@@ -21,7 +23,7 @@ for id in "${ids[@]}"; do
   GOCACHE="$WORK/gocache-calibrate" shinsoku run ci --ui stream > /dev/null 2>&1 || true
   rm -rf "$WORK/gocache-calibrate"
   git -c advice.detachedHead=false checkout -q "$COMMIT"
-  for tool in $(rotate "$r" go vtc); do
+  for tool in $(rotate_measured "$r" go vtc); do
     export GOCACHE="$WORK/gocache-plan"
     rm -rf "$GOCACHE"
     case "$tool" in

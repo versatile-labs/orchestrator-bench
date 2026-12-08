@@ -9,6 +9,8 @@ SUITE=go CORPUS="$1" I="$2"
 RAW="$OUT/raw-go-changed-shard-$CORPUS-$I.jsonl"
 mapfile -t ids < <(awk -v c="$CORPUS" '$1 == c { print $2 }' "$ROOT/corpora/go/changes.txt")
 ids+=(fail)
+record_env "go=$(go env GOVERSION)"
+calibrate
 r=0
 for id in "${ids[@]}"; do
   if [ "$id" = fail ]; then rep=fail scenario=ci-k4-changed-injected-failure; else r=$((r + 1)) rep="$r" scenario=ci-k4-changed; fi
@@ -20,9 +22,12 @@ for id in "${ids[@]}"; do
   mkdir -p "$C/.shinsoku"
   cp "$P/plan.json" "$C/.shinsoku/plan.json"
   hp="$(cd "$WORK/base-$id" && GOCACHE="$WORK/gocache-hash" shinsoku inputs ci --plan "$C/.shinsoku/plan.json" --shard "$I" --hash || echo none)"
-  pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"
+  pkgs=""
+  if natives; then
+    pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"
+  fi
   cd "$C"
-  for tool in $(rotate "$r" go vtc); do
+  for tool in $(rotate_measured "$r" go vtc); do
     export GOCACHE="$WORK/gocache-$tool"
     rm -rf "$GOCACHE"
     case "$tool" in

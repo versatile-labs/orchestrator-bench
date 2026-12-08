@@ -17,6 +17,14 @@ on:
       corpora:
         description: JSON list of corpora (realistic, mobx)
         default: '["realistic"]'
+      mode:
+        description: bench, or prof to profile one cold CI shard per tool with node --cpu-prof
+        type: choice
+        options: [bench, prof]
+        default: bench
+      shards:
+        description: In prof mode, JSON list of shards of 4 to profile
+        default: "[4]"
   schedule:
     - cron: "57 4 * * 1"
 

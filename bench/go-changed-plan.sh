@@ -2,6 +2,7 @@
 # Usage: bench/go-changed-plan.sh <corpus>
 # The plan job of ci-k4-changed. For each change: one unmeasured vtc run of the base records the
 # timings (the previous CI run), then the naive split (go list) and vtc plan of the change are measured.
+# When the vtc build offers `plan --affected`, vtc plans only the packages the change reaches.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
 SUITE=go CORPUS="$1"
@@ -21,6 +22,8 @@ for id in "${ids[@]}"; do
   GOCACHE="$WORK/gocache-calibrate" shinsoku run ci --ui stream > /dev/null 2>&1 || true
   rm -rf "$WORK/gocache-calibrate"
   git -c advice.detachedHead=false checkout -q "$COMMIT"
+  affected=()
+  if grep -q -- --affected <<< "$(shinsoku plan --help 2>&1 || true)"; then affected=(--affected --base "$base" --force-selection); fi
   for tool in $(rotate "$r" go vtc); do
     export GOCACHE="$WORK/gocache-plan"
     rm -rf "$GOCACHE"
@@ -28,9 +31,10 @@ for id in "${ids[@]}"; do
       go) measure --set "scenario=$scenario" --set "tool=go test" --set "rep=$rep" --set phase=plan --set "change=$id" -- \
         sh -c "go list ./... > '$P/naive.txt'" ;;
       vtc) measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=plan --set "change=$id" -- \
-        shinsoku plan ci --shards 4 --out .shinsoku/plan.json ;;
+        shinsoku plan ci --shards 4 "${affected[@]}" --out .shinsoku/plan.json ;;
     esac
   done
   cp .shinsoku/plan.json "$P/plan.json"
+  if [ "${#affected[@]}" -gt 0 ]; then touch "$P/affected"; fi
   cd "$WORK"
 done

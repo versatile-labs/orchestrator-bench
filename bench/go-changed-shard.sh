@@ -2,7 +2,8 @@
 # Usage: bench/go-changed-shard.sh <corpus> <shard 0..3>
 # One CI shard of each change, fresh GOCACHE. The naive split runs every fourth package. vtc skips the
 # shard when what it reads hashes the same as on the base (`shinsoku inputs --plan --shard --hash`, the
-# key a CI cache of shard results would use), and runs `shinsoku test --shard` otherwise.
+# key a CI cache of shard results would use), and runs `shinsoku test --shard` otherwise. With an
+# affected plan (`plan --affected`), vtc always runs its shard and an empty one starts no go test.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
 SUITE=go CORPUS="$1" I="$2"
@@ -19,7 +20,10 @@ for id in "${ids[@]}"; do
   git -C "$C" worktree add -q --detach "$WORK/base-$id" "$base"
   mkdir -p "$C/.shinsoku"
   cp "$P/plan.json" "$C/.shinsoku/plan.json"
-  hp="$(cd "$WORK/base-$id" && GOCACHE="$WORK/gocache-hash" shinsoku inputs ci --plan "$C/.shinsoku/plan.json" --shard "$I" --hash || echo none)"
+  hp=affected
+  if [ ! -f "$P/affected" ]; then
+    hp="$(cd "$WORK/base-$id" && GOCACHE="$WORK/gocache-hash" shinsoku inputs ci --plan "$C/.shinsoku/plan.json" --shard "$I" --hash || echo none)"
+  fi
   pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"
   cd "$C"
   for tool in $(rotate "$r" go vtc); do
@@ -32,7 +36,10 @@ for id in "${ids[@]}"; do
         ;;
       vtc)
         measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
-          sh -c "if [ \"\$(shinsoku inputs ci --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi" || true
+          sh -c "if [ '$hp' != affected ] && [ \"\$(shinsoku inputs ci --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi" || true
+        if [ "$hp" = affected ] && ! grep -qs '"Action"' ".shinsoku/shards/$rep/$I/test.json"; then
+          echo empty > "$OUT/chgk-skip-$CORPUS-$rep-$I"
+        fi
         if [ -f ".shinsoku/shards/$rep/$I/test.json" ]; then
           cp ".shinsoku/shards/$rep/$I/test.json" "$OUT/chgk-vtc-$CORPUS-$rep-$I.json"
         fi

@@ -22,7 +22,7 @@ done
 "$ROOT/bin/summarize" --suite go-changed --first realistic --out "$ROOT/results/go-changed.json" --markdown "$summary" \
   --tools "go test,vtc" "$OUT"/raw-go-changed-*.jsonl || fail=1
 {
-  echo "### Shards vtc skipped (inputs unchanged since the base)"
+  echo "### Shards where vtc ran no test (inputs unchanged since the base, or nothing affected in the shard)"
   echo
   for CORPUS in "${corpora[@]}"; do
     echo "- $CORPUS: $(find "$OUT" -maxdepth 1 -name "chgk-skip-$CORPUS-*" | wc -l) of $(find "$OUT" -maxdepth 1 -name "chgk-go-$CORPUS-*" | wc -l) shard runs"

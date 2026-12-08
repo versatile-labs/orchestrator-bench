@@ -1,5 +1,4 @@
 version: 1
-affected: false
 gates:
   check:
     steps:
@@ -12,3 +11,7 @@ gates:
       - id: ci
         run: go test -count=1 -timeout=0 ./...
         split: {by: gotest, shards: 4, tests: true, flags: "-count=1 -timeout=0"}
+      - id: changed
+        run: go test ./...
+        select: gotest
+        split: {by: gotest, shards: 4}

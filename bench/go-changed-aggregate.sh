@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Usage: bench/go-changed-aggregate.sh <JSON list of corpora>
+# Proves, for every change of ci-k4-changed, that each failure go test reports also fails under vtc,
+# then writes results/go-changed.json and the job summary.
+# shellcheck source=bench/lib.sh
+. "$(dirname "$0")/lib.sh"
+SUITE=go
+fail=0
+mapfile -t corpora < <(jq -r '.[]' <<< "$1")
+summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+for CORPUS in "${corpora[@]}"; do
+  RAW="$OUT/raw-go-changed-parity-$CORPUS.jsonl"
+  for rep in 1 2 3 4 5 fail; do
+    scenario=ci-k4-changed
+    if [ "$rep" = fail ]; then scenario=ci-k4-changed-injected-failure; fi
+    got=("$OUT"/chgk-vtc-"$CORPUS"-"$rep"-*.json)
+    if [ ! -e "${got[0]}" ]; then got=(/dev/null); fi
+    parity go --failing-only --ref "$OUT/chgk-go-$CORPUS-$rep-*.json" --got "${got[@]}" \
+      --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" || fail=1
+  done
+done
+"$ROOT/bin/summarize" --suite go-changed --first realistic --out "$ROOT/results/go-changed.json" --markdown "$summary" \
+  --tools "go test,vtc" "$OUT"/raw-go-changed-*.jsonl || fail=1
+{
+  echo "### Shards vtc skipped (inputs unchanged since the base)"
+  echo
+  for CORPUS in "${corpora[@]}"; do
+    echo "- $CORPUS: $(find "$OUT" -maxdepth 1 -name "chgk-skip-$CORPUS-*" | wc -l) of $(find "$OUT" -maxdepth 1 -name "chgk-go-$CORPUS-*" | wc -l) shard runs"
+  done
+} >> "$summary"
+exit "$fail"

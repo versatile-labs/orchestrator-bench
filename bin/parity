@@ -5,7 +5,8 @@ Usage: parity go|playwright|jest --ref FILE... --got FILE... [--root DIR] [--rec
 
 Each side is the union of its files (one per shard). A Go package result is merged
 across shards (a package cut by test runs in several); a test that ends in two files of
-one side is doubled; a test of the reference missing from the other side is dropped;
+one side is doubled; with --failing-only (a selection that may skip unaffected tests) only
+every failure of the reference must fail on the other side; a test of the reference missing from the other side is dropped;
 a test whose outcome differs is changed. Any of these prints DIFF and exits 1.
 """
 
@@ -105,6 +106,7 @@ def main():
     parser.add_argument("--ref", nargs="+", required=True)
     parser.add_argument("--got", nargs="+", required=True)
     parser.add_argument("--root", default="")
+    parser.add_argument("--failing-only", action="store_true", help="for a selection: only every failure of the reference must fail on the other side too")
     parser.add_argument("--record")
     parser.add_argument("--set", action="append", default=[])
     args = parser.parse_args()
@@ -125,16 +127,22 @@ def main():
 
     if not ref:
         problems.append("reference has no tests")
+    if args.failing_only:
+        for key in sorted(k for k, v in ref.items() if v in ("fail", "failed")):
+            if got.get(key) not in ("fail", "failed"):
+                problems.append(f"failure not reproduced: {key} ({got.get(key, 'not run')})")
+        ref_doubled, got_doubled, got = set(), set(), {k: v for k, v in got.items() if k in ref}
     for key in sorted(ref_doubled):
         problems.append(f"doubled in reference: {key}")
     for key in sorted(got_doubled):
         problems.append(f"doubled: {key}")
     for key in sorted(set(ref) - set(got)):
-        problems.append(f"dropped: {key} ({ref[key]})")
+        if not args.failing_only:
+            problems.append(f"dropped: {key} ({ref[key]})")
     for key in sorted(set(got) - set(ref)):
         problems.append(f"extra: {key} ({got[key]})")
     for key in sorted(set(ref) & set(got)):
-        if ref[key] != got[key]:
+        if ref[key] != got[key] and not args.failing_only:
             problems.append(f"changed: {key} {ref[key]} -> {got[key]}")
 
     failed_ref = sum(1 for v in ref.values() if v in ("fail", "failed"))

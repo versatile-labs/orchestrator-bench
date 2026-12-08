@@ -1,0 +1,21 @@
+# corpus id: a commit of the corpus (its parent is the base), or synth-<k> for a generated edit
+cobra 511af59cb3602540a636d8f5ed52f09e60804ce1
+cobra 1f80fa2e23cc550c131e8a54dc72d11b265c6fcf
+cobra 4af7b64d31989e78e86d65304f693a6d9c77c932
+cobra fc81d2003469e2a5c440306d04a6d82a54065979
+cobra 117698a604b65e80a1ad5b76df67b604bcd992e0
+echo 390f27837679e81b493879e32a4efcc9ecd138da
+echo 0c908bf8beb642a1d0444d0d67f48dd5a182bc4a
+echo 63e00a99305f22c00e39bfb171dcf265de4f3b65
+echo 59aacddc4a13904b8a80a76f1ec838c495b5feca
+echo fbd734fa3a869dcef11689271313c80d08846b41
+gen300 synth-1
+gen300 synth-2
+gen300 synth-3
+gen300 synth-4
+gen300 synth-5
+realistic synth-1
+realistic synth-2
+realistic synth-3
+realistic synth-4
+realistic synth-5

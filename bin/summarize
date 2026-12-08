@@ -48,7 +48,12 @@ def per_rep(records):
 def parity_of(verdicts):
     if not verdicts:
         return "reference"
-    return f"SAME {len(verdicts)}/{len(verdicts)}" if all(v == "SAME" for v in verdicts) else f"DIFF {verdicts.count('DIFF')}/{len(verdicts)}"
+    n = len(verdicts)
+    if "DIFF" in verdicts:
+        return f"DIFF {verdicts.count('DIFF')}/{n}"
+    if "CHANGED" in verdicts:
+        return f"CHANGED {verdicts.count('CHANGED')}/{n}"
+    return f"SAME {n}/{n}"
 
 
 def main():

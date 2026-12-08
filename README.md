@@ -11,9 +11,16 @@ same outcome for each test. A run that drops, doubles or changes a test fails it
 
 | Suite | Plain runner | Orchestrators | Corpus |
 |---|---|---|---|
-| Go (`go.yml`) | `go test ./...` | [vtc](https://github.com/versatile-sh/vtc) (built from `main` in the job) | [cobra](https://github.com/spf13/cobra) `v1.10.2`, [echo](https://github.com/labstack/echo) `v5.4.7`, and a generated module of 300 packages (`corpora/gen300`) |
-| Playwright (`playwright.yml`) | `npx playwright test`, and `npx playwright test --shard=i/4` | vtc's Playwright split, [NSXBet/test-orchestrator](https://github.com/NSXBet/test-orchestrator) (`@nsxbet/playwright-orchestrator` 2.0.1, from npm) | A generated suite (`corpora/playwright`): 135 tests in 10 files against a local static app, with seeded, skewed durations, one `describe.serial` group, one serial file and one skipped test |
-| Jest (`jest.yml`) | `npx jest` and `npx jest --shard=i/4` | vtc's Jest split | [mobx](https://github.com/mobxjs/mobx) at a pinned commit (MIT) |
+| Go (`go.yml`, `go-changed.yml`) | `go test ./...` | [vtc](https://github.com/versatile-sh/vtc) (built from `main` in the job, or the `vtc_ref` input) | `realistic` (generated, 200 packages), [cobra](https://github.com/spf13/cobra) `v1.10.2`, [echo](https://github.com/labstack/echo) `v5.4.7`, and `gen300` (generated, 300 packages, skewed) |
+| Playwright (`playwright.yml`) | `npx playwright test`, and `npx playwright test --shard=i/k` | vtc's Playwright split, [NSXBet/test-orchestrator](https://github.com/NSXBet/test-orchestrator) (`@nsxbet/playwright-orchestrator` 2.0.1, from npm) | `realistic` (`corpora/playwright`, 135 tests in 10 files against a local static app, k=4), and `nsx-basic`: NSXBet's own `examples/basic`, cloned as-is at a pinned commit in the job (k=3; never copied here, it has no licence) |
+| Jest (`jest.yml`) | `npx jest` and `npx jest --shard=i/4` | vtc's Jest split, NSXBet's Jest orchestrator (`@nsxbet/jest-orchestrator` 0.2.1, from npm, run through its `discover`, `assign` and `run-shard` commands) | `realistic` (`corpora/jest-realistic`, 60 files), and [mobx](https://github.com/mobxjs/mobx) at a pinned commit (MIT) |
+
+### The `realistic` corpora
+
+Each test lasts 20 ms, 100 ms, 1 s or 2 s, drawn from a seeded, skewed mix: most packages or files are
+unit-like (70 % at 20 ms, 27 % at 100 ms, 3 % at 1 s), and 15 % are slow (20 / 30 / 35 / 15 %). Half of
+each duration is CPU work (SHA-256 in a loop) and half is sleep, so the corpora neither hide nor
+exaggerate the cost of parallel CPU use. The same mix drives the Go, Jest and Playwright corpora.
 
 The orchestrators are installed and run as their own documentation describes; no code of theirs is
 copied here. Only the orchestrators' public commands are used.
@@ -25,7 +32,11 @@ copied here. Only the orchestrators' public commands are used.
 | `warm` (Go) | Nothing changed since the previous run: go's test cache is primed by one unmeasured run of each tool, then each measured run replays it |
 | `cold` (Go) | A fresh, empty `GOCACHE` before every run, and `-count=1`: everything compiles and every test runs |
 | `ci-k4` | The suite split over four CI jobs. The plain baseline is a naive split (Go: every fourth package of `go list ./...`; Playwright and Jest: their own `--shard=i/4`). A tool with a planning step runs it in a plan job; one unmeasured full run first records the timings each timing-aware tool plans from |
-| `one-machine` (Jest) | The whole suite in one job: `npx jest` against `shinsoku jest run` |
+| `changed-cold` (Go) | One real commit (five per corpus, listed in `corpora/go/changes.txt`; the generated corpora edit one leaf and one core package) on top of its parent, fresh `GOCACHE`: `go test ./...` against `shinsoku run --affected --base <parent> --force-selection`. Each change is one repetition |
+| `changed-warm` (Go) | The same, with `GOCACHE` restored from each tool's own run of the parent, as a CI cache would |
+| `ci-k4-changed` (Go) | The same change over four CI jobs, fresh `GOCACHE`. vtc plans with `plan --affected` when its build offers it (an empty shard starts no `go test`); otherwise it skips a shard whose inputs hash the same as on the parent |
+| `*-injected-failure` (Go) | One extra change that adds a failing test; every failure `go test` reports must also fail under vtc |
+| `cold`, `warm` (Jest) | The whole suite in one job, `npx jest` against `shinsoku jest run`; `cold` adds `--no-cache` |
 | Playwright `playwright (1 job)` | The whole suite in one job with plain `npx playwright test`; it is the reference of the parity checks |
 
 vtc runs with its documented defaults, except that its split Go steps ask for four shards
@@ -54,9 +65,14 @@ names the method of every number (`method`).
 
 `bin/parity` reads the machine output of both sides (`go test -json`, Playwright's JSON reporter,
 Jest's `--json`) and compares, test by test, the set of tests and the outcome of each. The orchestrated
-side is the union of its shards. A test missing, extra, run twice or with another outcome is a `DIFF`
-and fails the job. Go package results are merged across shards, since a package cut by test runs in
-several.
+side is the union of its shards, counted as a multiset (a Jest file run by two projects counts twice on
+both sides). A test missing, extra or run more often is a `DIFF` and fails the job. A test that ran with
+another outcome is `CHANGED`: shown in the table, never hidden. Go package results are merged across
+shards, since a package cut by test runs in several. The `changed` scenarios select tests, so there the
+check is that every failure of `go test ./...` also fails under vtc.
+
+`Mais lento / ideal` (sharded Playwright) divides the slowest shard's test time by the ideal one,
+`max(longest test, total / k)`; 1.00 is a perfect split.
 
 ## Reading the results
 
@@ -69,7 +85,66 @@ Lower is better in every row. A difference smaller than the spread of the repeti
 
 ## Results
 
-No published run yet.
+Medians of five repetitions, `ubuntu-24.04` runners, 2026-12-08. Each cell is Relógio / CPU / RAM. A
+run's job summary holds every table, including the single injected-failure case.
+
+### Go, one commit changed ([run 48144620045](https://github.com/versatile-labs/orchestrator-bench/actions/runs/48144620045), vtc `main`)
+
+| Corpus | Scenario | `go test ./...` | vtc |
+|---|---|---:|---:|
+| realistic | changed-cold | 64.7 s / 148.3 s / 405 MB | 34.4 s / 105.1 s / 743 MB |
+| realistic | changed-warm | 3.2 s / 12.1 s / 334 MB | 3.7 s / 13.6 s / 648 MB |
+| realistic | ci-k4-changed | 29.2 s / 255.5 s / 393 MB | 27.0 s / 256.4 s / 404 MB |
+| gen300 | changed-cold | 44.5 s / 107.9 s / 396 MB | 34.4 s / 97.1 s / 705 MB |
+| gen300 | changed-warm | 5.3 s / 19.7 s / 389 MB | 5.9 s / 21.8 s / 676 MB |
+| gen300 | ci-k4-changed | 28.5 s / 218.8 s / 397 MB | 28.4 s / 221.0 s / 400 MB |
+| cobra | changed-cold | 9.4 s / 31.4 s / 381 MB | 15.2 s / 54.4 s / 717 MB |
+| cobra | changed-warm | 1.3 s / 3.2 s / 206 MB | 1.4 s / 3.6 s / 302 MB |
+| cobra | ci-k4-changed | 9.0 s / 55.9 s / 373 MB | 9.2 s / 83.0 s / 406 MB |
+| echo | changed-cold | 25.0 s / 83.0 s / 433 MB | 38.6 s / 136.4 s / 705 MB |
+| echo | changed-warm | 3.8 s / 7.7 s / 371 MB | 4.0 s / 8.4 s / 422 MB |
+| echo | ci-k4-changed | 18.6 s / 160.1 s / 396 MB | 24.5 s / 242.7 s / 406 MB |
+
+Parity: SAME in every row; the injected failure fails under both tools in every corpus.
+
+### Go, whole suite ([run 48124379439](https://github.com/versatile-labs/orchestrator-bench/actions/runs/48124379439), vtc `main`)
+
+| Corpus | Scenario | `go test ./...` | vtc |
+|---|---|---:|---:|
+| realistic | cold | 65.4 s / 150.9 s / 406 MB | 46.4 s / 152.7 s / 728 MB |
+| realistic | ci-k4 | 25.1 s | 24.5 s |
+| gen300 | cold | 55.4 s / - / 388 MB | 57.4 s / - / 695 MB |
+| gen300 | ci-k4 | 28.4 s | 28.2 s |
+| cobra | ci-k4 | 11.0 s / 60.8 s | 8.7 s / 81.3 s |
+| echo | ci-k4 | 18.5 s / 147 s | 19.0 s / 195 s |
+
+### Playwright ([run 48124385634](https://github.com/versatile-labs/orchestrator-bench/actions/runs/48124385634))
+
+| Corpus | | 1 job | `--shard` | vtc | NSXBet |
+|---|---|---:|---:|---:|---:|
+| realistic (k=4) | Relógio | 32.8 s | 23.4 s | 17.7 s | 12.2 s |
+| | CPU | 25.4 s | 44.0 s | 55.3 s | 45.1 s |
+| | RAM | 1875 MB | 1847 MB | 1841 MB | 1852 MB |
+| | Mais lento / ideal | - | 1.82 | 1.23 | 1.18 |
+| nsx-basic (k=3) | Relógio | 662.2 s | 511.6 s | 245.5 s | 228.0 s |
+| | CPU | 3.1 s | 7.0 s | 17.0 s | 9.2 s |
+| | RAM | 401 MB | 412 MB | 409 MB | 402 MB |
+| | Mais lento / ideal | - | 2.32 | 1.09 | 1.02 |
+
+Parity: SAME 5/5 for every tool.
+
+### Jest ([run 48140649475](https://github.com/versatile-labs/orchestrator-bench/actions/runs/48140649475))
+
+| Corpus | Scenario | `jest` / `jest --shard` | vtc | NSXBet |
+|---|---|---:|---:|---:|
+| realistic | ci-k4 | 6.0 s / 27.2 s / 681 MB | 6.4 s / 28.9 s / 688 MB | 7.0 s / 29.8 s / 698 MB |
+| realistic | cold | 14.5 s / 24.0 s / 1340 MB | 14.6 s / 24.1 s / 1355 MB | |
+| realistic | warm | 13.6 s / 22.9 s / 892 MB | 13.6 s / 22.9 s / 920 MB | |
+| mobx | ci-k4 | 21.5 s / 111.5 s / 3069 MB | 21.3 s / 113.1 s / 2989 MB | 131.1 s / 152.2 s / 3812 MB |
+| mobx | cold | 31.3 s / 80.3 s / 5343 MB | 31.4 s / 83.2 s / 5305 MB | |
+| mobx | warm | 20.9 s / 38.3 s / 3509 MB | 21.0 s / 38.3 s / 3341 MB | |
+
+Parity: SAME 5/5 everywhere except NSXBet on mobx, `CHANGED` 5/5 (40 tests that pass under `jest` fail).
 
 ## Running it
 
@@ -77,6 +152,7 @@ The workflows run on `workflow_dispatch` and every Monday; nothing runs on a pus
 
 ```sh
 gh workflow run go.yml -f reps=5
+gh workflow run go-changed.yml -f reps=5
 gh workflow run playwright.yml
 gh workflow run jest.yml
 ```

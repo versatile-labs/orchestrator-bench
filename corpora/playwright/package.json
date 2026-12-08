@@ -1,0 +1,10 @@
+{
+  "name": "orchestrator-bench-playwright-corpus",
+  "private": true,
+  "description": "A generated Playwright suite with seeded, skewed durations against a local static app.",
+  "license": "MIT",
+  "devDependencies": {
+    "@nsxbet/playwright-orchestrator": "2.0.1",
+    "@playwright/test": "1.65.2"
+  }
+}

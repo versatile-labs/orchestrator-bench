@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Prove that an orchestrated run executed the same tests, with the same results, as the plain run.
+
+Usage: parity go|playwright|jest --ref FILE... --got FILE... [--root DIR] [--record FILE --set k=v ...]
+
+Each side is the union of its files (one per shard). A Go package result is merged
+across shards (a package cut by test runs in several); a test that ends in two files of
+one side is doubled; a test of the reference missing from the other side is dropped;
+a test whose outcome differs is changed. Any of these prints DIFF and exits 1.
+"""
+
+import argparse
+import glob
+import json
+import os
+import sys
+
+
+def go_tests(path):
+    out = {}
+    with open(path, errors="replace") as f:
+        for line in f:
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                ev = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if ev.get("Action") not in ("pass", "fail", "skip") or not ev.get("Package"):
+                continue
+            key = ev["Package"] + (" " + ev["Test"] if ev.get("Test") else "")
+            out.setdefault(key, []).append(ev["Action"])
+    return {k: v[-1] for k, v in out.items() if " " in k or v[-1] != "skip"}
+
+
+def pw_walk(suite, titles, out):
+    for spec in suite.get("specs", []):
+        for test in spec.get("tests", []):
+            if not test.get("results"):
+                continue
+            key = " > ".join([test.get("projectName", ""), spec.get("file", ""), *titles, spec.get("title", "")])
+            status = {"expected": "passed", "flaky": "passed", "unexpected": "failed"}.get(test.get("status"), test.get("status"))
+            if key in out:
+                out[key] = "doubled"
+            else:
+                out[key] = status
+    for child in suite.get("suites", []):
+        pw_walk(child, titles + [child.get("title", "")], out)
+
+
+def playwright_tests(path):
+    with open(path) as f:
+        report = json.load(f)
+    out = {}
+    for top in report.get("suites", []):
+        pw_walk(top, [], out)
+    return out
+
+
+def jest_tests(path, root):
+    with open(path) as f:
+        report = json.load(f)
+    out = {}
+    for result in report.get("testResults", []):
+        name = result.get("name") or result.get("testFilePath", "")
+        rel = os.path.relpath(name, root) if root else name
+        assertions = result.get("assertionResults", [])
+        if not assertions:
+            out[rel + " ::<file>"] = "file-" + str(result.get("status"))
+            continue
+        seen = {}
+        for a in assertions:
+            full = a.get("fullName") or " ".join([*a.get("ancestorTitles", []), a.get("title", "")])
+            seen[full] = seen.get(full, 0) + 1
+            suffix = f" #{seen[full]}" if seen[full] > 1 else ""
+            out[f"{rel} :: {full}{suffix}"] = a.get("status")
+    return out
+
+
+def union(paths, reader, kind):
+    merged, doubled = {}, set()
+    for path in paths:
+        for key, status in reader(path).items():
+            if kind == "go" and " " not in key:
+                merged[key] = "fail" if "fail" in (merged.get(key), status) else status
+                continue
+            if key in merged or status == "doubled":
+                doubled.add(key)
+            merged[key] = status
+    return merged, doubled
+
+
+def expand(patterns):
+    files = []
+    for p in patterns:
+        hits = sorted(glob.glob(p))
+        files.extend(hits if hits else [p])
+    return files
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("kind", choices=["go", "playwright", "jest"])
+    parser.add_argument("--ref", nargs="+", required=True)
+    parser.add_argument("--got", nargs="+", required=True)
+    parser.add_argument("--root", default="")
+    parser.add_argument("--record")
+    parser.add_argument("--set", action="append", default=[])
+    args = parser.parse_args()
+
+    readers = {
+        "go": go_tests,
+        "playwright": playwright_tests,
+        "jest": lambda p: jest_tests(p, args.root),
+    }
+    reader = readers[args.kind]
+    problems = []
+    try:
+        ref, ref_doubled = union(expand(args.ref), reader, args.kind)
+        got, got_doubled = union(expand(args.got), reader, args.kind)
+    except (OSError, ValueError) as err:
+        ref, got, ref_doubled, got_doubled = {}, {}, set(), set()
+        problems.append(f"unreadable: {err}")
+
+    if not ref:
+        problems.append("reference has no tests")
+    for key in sorted(ref_doubled):
+        problems.append(f"doubled in reference: {key}")
+    for key in sorted(got_doubled):
+        problems.append(f"doubled: {key}")
+    for key in sorted(set(ref) - set(got)):
+        problems.append(f"dropped: {key} ({ref[key]})")
+    for key in sorted(set(got) - set(ref)):
+        problems.append(f"extra: {key} ({got[key]})")
+    for key in sorted(set(ref) & set(got)):
+        if ref[key] != got[key]:
+            problems.append(f"changed: {key} {ref[key]} -> {got[key]}")
+
+    failed_ref = sum(1 for v in ref.values() if v in ("fail", "failed"))
+    verdict = "DIFF" if problems else "SAME"
+    labels = dict(item.partition("=")[::2] for item in args.set)
+    print(f"parity {args.kind} {' '.join(f'{k}={v}' for k, v in labels.items())}: {verdict}, {len(ref)} reference units, {len(got)} orchestrated, {failed_ref} failed in reference")
+    for line in problems[:40]:
+        print("  " + line)
+    if len(problems) > 40:
+        print(f"  ... {len(problems) - 40} more")
+    if args.record:
+        record = dict(labels)
+        record.update({"kind": "parity", "verdict": verdict, "units": len(ref), "got": len(got), "problems": len(problems), "run_id": os.environ.get("GITHUB_RUN_ID", "local")})
+        with open(args.record, "a") as f:
+            f.write(json.dumps(record, sort_keys=True) + "\n")
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()

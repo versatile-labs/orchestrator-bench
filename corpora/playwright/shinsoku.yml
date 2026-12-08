@@ -1,0 +1,7 @@
+version: 1
+gates:
+  check:
+    steps:
+      - id: e2e
+        run: npx playwright test
+        split: {by: playwright, shards: 4, args: []}

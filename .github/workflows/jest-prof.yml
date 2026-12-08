@@ -1,0 +1,71 @@
+name: jest-prof
+
+on:
+  workflow_dispatch:
+    inputs:
+      vtc_ref:
+        description: Branch, tag or commit of versatile-sh/vtc
+        default: main
+      corpora:
+        description: JSON list of corpora
+        default: '["mobx"]'
+      shards:
+        description: JSON list of shards of 4 to profile
+        default: "[4]"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jest-prof-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: "1.27.3"
+  GOTOOLCHAIN: local
+  NODE_VERSION: "24"
+  VTC_REF: ${{ inputs.vtc_ref }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jest-prof-tools
+          path: ${{ runner.temp }}/tools
+
+  prof:
+    needs: setup
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(inputs.corpora) }}
+        shard: ${{ fromJSON(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jest-prof-tools
+          path: ${{ runner.temp }}/tools
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: bench/jest-prof.sh "${{ matrix.corpus }}" "${{ matrix.shard }}"
+      - if: ${{ !cancelled() }}
+        run: cat "$RUNNER_TEMP/out"/prof-split-*.jsonl >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jest-prof-${{ matrix.corpus }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out

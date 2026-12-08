@@ -15,3 +15,7 @@ gates:
         run: go test ./...
         select: gotest
         split: {by: gotest, shards: 4}
+      - id: ci-changed
+        run: go test -count=1 -timeout=0 ./...
+        select: gotest
+        split: {by: gotest, shards: 4, tests: true, flags: "-count=1 -timeout=0"}

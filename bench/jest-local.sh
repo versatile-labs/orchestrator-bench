@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: bench/jest-local.sh <corpus>
 # One machine: npx jest against shinsoku jest run, warm (Jest's transform cache primed) and cold (--no-cache).
-# Also writes the timings the CI shards plan from.
+# Also writes the timings the CI shards plan from, and measures the planning step of
+# NSXBet's jest-orchestrator (discover and assign) for the CI k=4 scenario.
 # shellcheck source=bench/jest-setup.sh
 . "$(dirname "$0")/jest-setup.sh"
 RAW="$OUT/raw-jest-local-$CORPUS.jsonl"
@@ -33,6 +34,28 @@ for scenario in warm cold; do
   done
 done
 mkdir -p "$OUT/plan-jest-$CORPUS"
-shinsoku jest times merge .shinsoku/jest-prime/* .shinsoku/jest-warm-r*/* --out "$OUT/plan-jest-$CORPUS/jest-times.json"
+timed=()
+for dir in .shinsoku/jest-prime/* .shinsoku/jest-warm-r*/*; do
+  if [ -f "$dir/times.json" ]; then
+    timed+=("$dir")
+  fi
+done
+if [ "${#timed[@]}" -gt 0 ]; then
+  shinsoku jest times merge "${timed[@]}" --out "$OUT/plan-jest-$CORPUS/jest-times.json"
+else
+  echo "no passing vtc record left timings: the CI shards plan without them" >&2
+fi
+P="$OUT/plan-jest-$CORPUS"
+"$NSXJ" discover --root . --output "$WORK/nsx-tests.json" || true
+"$NSXJ" assign --manifest "$WORK/nsx-tests.json" --shards 1 --output "$WORK/nsx-calibrate.json" || true
+"$NSXJ" run-shard --root . --assignment "$WORK/nsx-calibrate.json" --shard 1 --output "$WORK/nsx-calibrate-timing.json" || true
+timings=""
+if "$NSXJ" merge-timing --new "$WORK/nsx-calibrate-timing.json" --output "$P/nsx-timing.json"; then
+  timings="--timings '$P/nsx-timing.json'"
+fi
+for ((r = 1; r <= REPS; r++)); do
+  measure --set scenario=ci-k4 --set tool=nsx --set "rep=$r" --set phase=plan -- sh -c \
+    "'$NSXJ' discover --root . --output '$WORK/nsx-tests.json' && '$NSXJ' assign --manifest '$WORK/nsx-tests.json' $timings --shards 4 --output '$P/nsx-assignment.json'" || true
+done
 cp "$OUT/jest-$CORPUS-warm-1.json" "$OUT/jest-reference-$CORPUS.json"
 exit "$fail"

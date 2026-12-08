@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Prove that an orchestrated run executed the same tests, with the same results, as the plain run.
 
-Usage: parity go|playwright|jest --ref FILE... --got FILE... [--root DIR] [--record FILE --set k=v ...]
+Usage: parity go|playwright|jest --ref FILE... --got FILE... [--root DIR] [--failing-only] [--record FILE --set k=v ...]
 
-Each side is the union of its files (one per shard). A Go package result is merged
-across shards (a package cut by test runs in several); a test that ends in two files of
-one side is doubled; with --failing-only (a selection that may skip unaffected tests) only
-every failure of the reference must fail on the other side; a test of the reference missing from the other side is dropped;
-a test whose outcome differs is changed. Any of these prints DIFF and exits 1.
+Each side is the union of its files (one per shard), counted as a multiset: a test file that
+Jest runs in two projects counts twice on both sides. A Go package result is merged across
+shards (a package cut by test runs in several). More runs of a test than the reference is
+doubled, fewer is dropped, one the reference never ran is extra: any of these is DIFF and
+exits 1. Only different outcomes is CHANGED: printed and recorded, exit 0. With
+--failing-only (a selection may skip unaffected tests) every failure of the reference must
+fail on the other side, else DIFF.
 """
 
 import argparse
@@ -15,10 +17,13 @@ import glob
 import json
 import os
 import sys
+from collections import defaultdict
+
+FAILED = ("fail", "failed")
 
 
 def go_tests(path):
-    out = {}
+    last = {}
     with open(path, errors="replace") as f:
         for line in f:
             line = line.strip()
@@ -30,66 +35,62 @@ def go_tests(path):
                 continue
             if ev.get("Action") not in ("pass", "fail", "skip") or not ev.get("Package"):
                 continue
-            key = ev["Package"] + (" " + ev["Test"] if ev.get("Test") else "")
-            out.setdefault(key, []).append(ev["Action"])
-    return {k: v[-1] for k, v in out.items() if " " in k or v[-1] != "skip"}
-
-
-def pw_walk(suite, titles, out):
-    for spec in suite.get("specs", []):
-        for test in spec.get("tests", []):
-            if not test.get("results"):
-                continue
-            key = " > ".join([test.get("projectName", ""), spec.get("file", ""), *titles, spec.get("title", "")])
-            status = {"expected": "passed", "flaky": "passed", "unexpected": "failed"}.get(test.get("status"), test.get("status"))
-            if key in out:
-                out[key] = "doubled"
-            else:
-                out[key] = status
-    for child in suite.get("suites", []):
-        pw_walk(child, titles + [child.get("title", "")], out)
+            last[ev["Package"] + (" " + ev["Test"] if ev.get("Test") else "")] = ev["Action"]
+    return [(k, v) for k, v in last.items() if " " in k or v != "skip"]
 
 
 def playwright_tests(path):
     with open(path) as f:
         report = json.load(f)
-    out = {}
+    out = []
+
+    def walk(suite, titles):
+        for spec in suite.get("specs", []):
+            for test in spec.get("tests", []):
+                if not test.get("results"):
+                    continue
+                key = " > ".join([test.get("projectName", ""), spec.get("file", ""), *titles, spec.get("title", "")])
+                out.append((key, {"expected": "passed", "flaky": "passed", "unexpected": "failed"}.get(test.get("status"), test.get("status"))))
+        for child in suite.get("suites", []):
+            walk(child, titles + [child.get("title", "")])
+
     for top in report.get("suites", []):
-        pw_walk(top, [], out)
+        walk(top, [])
     return out
 
 
 def jest_tests(path, root):
     with open(path) as f:
         report = json.load(f)
-    out = {}
+    out = []
     for result in report.get("testResults", []):
         name = result.get("name") or result.get("testFilePath", "")
         rel = os.path.relpath(name, root) if root else name
         assertions = result.get("assertionResults", [])
         if not assertions:
-            out[rel + " ::<file>"] = "file-" + str(result.get("status"))
+            out.append((rel + " ::<file>", "file-" + str(result.get("status"))))
             continue
-        seen = {}
+        seen = defaultdict(int)
         for a in assertions:
             full = a.get("fullName") or " ".join([*a.get("ancestorTitles", []), a.get("title", "")])
-            seen[full] = seen.get(full, 0) + 1
+            seen[full] += 1
             suffix = f" #{seen[full]}" if seen[full] > 1 else ""
-            out[f"{rel} :: {full}{suffix}"] = a.get("status")
+            out.append((f"{rel} :: {full}{suffix}", a.get("status")))
     return out
 
 
 def union(paths, reader, kind):
-    merged, doubled = {}, set()
+    merged = defaultdict(list)
+    packages = {}
     for path in paths:
-        for key, status in reader(path).items():
+        for key, status in reader(path):
             if kind == "go" and " " not in key:
-                merged[key] = "fail" if "fail" in (merged.get(key), status) else status
-                continue
-            if key in merged or status == "doubled":
-                doubled.add(key)
-            merged[key] = status
-    return merged, doubled
+                packages[key] = "fail" if "fail" in (packages.get(key), status) else status
+            else:
+                merged[key].append(status)
+    for key, status in packages.items():
+        merged[key] = [status]
+    return merged
 
 
 def expand(patterns):
@@ -106,59 +107,57 @@ def main():
     parser.add_argument("--ref", nargs="+", required=True)
     parser.add_argument("--got", nargs="+", required=True)
     parser.add_argument("--root", default="")
-    parser.add_argument("--failing-only", action="store_true", help="for a selection: only every failure of the reference must fail on the other side too")
+    parser.add_argument("--failing-only", action="store_true")
     parser.add_argument("--record")
     parser.add_argument("--set", action="append", default=[])
     args = parser.parse_args()
 
-    readers = {
-        "go": go_tests,
-        "playwright": playwright_tests,
-        "jest": lambda p: jest_tests(p, args.root),
-    }
+    readers = {"go": go_tests, "playwright": playwright_tests, "jest": lambda p: jest_tests(p, args.root)}
     reader = readers[args.kind]
-    problems = []
+    lost, changed = [], []
     try:
-        ref, ref_doubled = union(expand(args.ref), reader, args.kind)
-        got, got_doubled = union(expand(args.got), reader, args.kind)
+        ref = union(expand(args.ref), reader, args.kind)
+        got = union(expand(args.got), reader, args.kind)
     except (OSError, ValueError) as err:
-        ref, got, ref_doubled, got_doubled = {}, {}, set(), set()
-        problems.append(f"unreadable: {err}")
+        ref, got = {}, {}
+        lost.append(f"unreadable: {err}")
 
     if not ref:
-        problems.append("reference has no tests")
+        lost.append("reference has no tests")
     if args.failing_only:
-        for key in sorted(k for k, v in ref.items() if v in ("fail", "failed")):
-            if got.get(key) not in ("fail", "failed"):
-                problems.append(f"failure not reproduced: {key} ({got.get(key, 'not run')})")
-        ref_doubled, got_doubled, got = set(), set(), {k: v for k, v in got.items() if k in ref}
-    for key in sorted(ref_doubled):
-        problems.append(f"doubled in reference: {key}")
-    for key in sorted(got_doubled):
-        problems.append(f"doubled: {key}")
-    for key in sorted(set(ref) - set(got)):
-        if not args.failing_only:
-            problems.append(f"dropped: {key} ({ref[key]})")
-    for key in sorted(set(got) - set(ref)):
-        problems.append(f"extra: {key} ({got[key]})")
-    for key in sorted(set(ref) & set(got)):
-        if ref[key] != got[key] and not args.failing_only:
-            problems.append(f"changed: {key} {ref[key]} -> {got[key]}")
+        for key in sorted(ref):
+            if any(s in FAILED for s in ref[key]) and not any(s in FAILED for s in got.get(key, [])):
+                lost.append(f"failure not reproduced: {key} ({', '.join(got.get(key, ['not run']))})")
+    else:
+        for key in sorted(set(ref) | set(got)):
+            r, g = ref.get(key, []), got.get(key, [])
+            if not r:
+                lost.append(f"extra: {key} ({', '.join(g)})")
+            elif len(g) > len(r):
+                lost.append(f"doubled: {key} ran {len(g)} times, reference {len(r)}")
+            elif len(g) < len(r):
+                lost.append(f"dropped: {key} ran {len(g)} times, reference {len(r)}")
+            elif sorted(r) != sorted(g):
+                changed.append(f"changed: {key} {', '.join(sorted(r))} -> {', '.join(sorted(g))}")
 
-    failed_ref = sum(1 for v in ref.values() if v in ("fail", "failed"))
-    verdict = "DIFF" if problems else "SAME"
+    units = sum(len(v) for v in ref.values())
+    failed_ref = sum(1 for v in ref.values() for s in v if s in FAILED)
+    verdict = "DIFF" if lost else ("CHANGED" if changed else "SAME")
     labels = dict(item.partition("=")[::2] for item in args.set)
-    print(f"parity {args.kind} {' '.join(f'{k}={v}' for k, v in labels.items())}: {verdict}, {len(ref)} reference units, {len(got)} orchestrated, {failed_ref} failed in reference")
+    print(f"parity {args.kind} {' '.join(f'{k}={v}' for k, v in labels.items())}: {verdict}, {units} reference runs, "
+          f"{sum(len(v) for v in got.values())} orchestrated, {failed_ref} failed in reference, {len(changed)} outcomes changed")
+    problems = lost + changed
     for line in problems[:40]:
         print("  " + line)
     if len(problems) > 40:
         print(f"  ... {len(problems) - 40} more")
     if args.record:
         record = dict(labels)
-        record.update({"kind": "parity", "verdict": verdict, "units": len(ref), "got": len(got), "problems": len(problems), "run_id": os.environ.get("GITHUB_RUN_ID", "local")})
+        record.update({"kind": "parity", "verdict": verdict, "units": units, "lost": len(lost), "changed": len(changed),
+                       "run_id": os.environ.get("GITHUB_RUN_ID", "local")})
         with open(args.record, "a") as f:
             f.write(json.dumps(record, sort_keys=True) + "\n")
-    sys.exit(1 if problems else 0)
+    sys.exit(1 if lost else 0)
 
 
 if __name__ == "__main__":

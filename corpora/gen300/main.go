@@ -38,13 +38,17 @@ func main() {
 	out := flag.String("out", "gen300", "directory to write the module into")
 	count := flag.Int("n", 300, "number of packages")
 	seed := flag.Uint64("seed", 1, "seed of the durations and imports")
+	mix := flag.String("mix", "skewed", "duration mix: skewed (log-normal, a few heavy packages) or realistic (20ms, 100ms, 1s, 2s)")
 	flag.Parse()
-	if err := generate(*out, *count, *seed); err != nil {
+	if *mix != "skewed" && *mix != "realistic" {
+		log.Fatalf("unknown -mix %q", *mix)
+	}
+	if err := generate(*out, *count, *seed, *mix); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func generate(out string, count int, seed uint64) error {
+func generate(out string, count int, seed uint64, mix string) error {
 	rng := rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15))
 	if err := write(filepath.Join(out, "go.mod"), []byte("module example.com/gen300\n\ngo 1.27\n")); err != nil {
 		return err
@@ -52,8 +56,12 @@ func generate(out string, count int, seed uint64) error {
 	if err := writeGo(filepath.Join(out, "internal", "work", "work.go"), workSource); err != nil {
 		return err
 	}
+	heavyCount := count / 50
+	if mix == "realistic" {
+		heavyCount = count * 15 / 100
+	}
 	heavy := map[int]bool{}
-	for len(heavy) < count/50 {
+	for len(heavy) < heavyCount {
 		heavy[rng.IntN(count)] = true
 	}
 	for i := range count {
@@ -74,11 +82,43 @@ func generate(out string, count int, seed uint64) error {
 		if i%17 == 16 {
 			continue
 		}
-		if err := writeGo(filepath.Join(out, name, name+"_test.go"), testSource(name, durations(rng, heavy[i]))); err != nil {
+		if err := writeGo(filepath.Join(out, name, name+"_test.go"), testSource(name, pick(mix, rng, heavy[i]))); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func pick(mix string, rng *rand.Rand, heavy bool) []int {
+	if mix == "realistic" {
+		return realistic(rng, heavy)
+	}
+	return durations(rng, heavy)
+}
+
+var (
+	steps       = []int{20, 100, 1000, 2000}
+	unitWeights = []int{70, 27, 3, 0}
+	slowWeights = []int{20, 30, 35, 15}
+)
+
+func realistic(rng *rand.Rand, heavy bool) []int {
+	weights := unitWeights
+	if heavy {
+		weights = slowWeights
+	}
+	ms := make([]int, 2+rng.IntN(9))
+	for k := range ms {
+		roll := rng.IntN(100)
+		for j, w := range weights {
+			if roll < w {
+				ms[k] = steps[j]
+				break
+			}
+			roll -= w
+		}
+	}
+	return ms
 }
 
 func durations(rng *rand.Rand, heavy bool) []int {

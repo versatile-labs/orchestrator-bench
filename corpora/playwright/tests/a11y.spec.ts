@@ -1,7 +1,7 @@
 import { test } from "@playwright/test";
 import { addItems, durations, open, save } from "./helpers";
 
-const cases = durations(53, 10, 100, 900);
+const cases = durations(53, 10, false);
 
 for (const [index, ms] of cases.entries()) {
   test(`a11y case ${index}`, async ({ page }) => {

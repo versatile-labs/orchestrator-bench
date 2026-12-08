@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addItems, durations, open, save } from "./helpers";
 
-const cases = durations(17, 12, 400, 2500);
+const cases = durations(17, 12, false);
 
 test.describe("filters", () => {
   for (const [index, ms] of cases.entries()) {

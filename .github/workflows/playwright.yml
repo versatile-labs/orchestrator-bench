@@ -9,6 +9,9 @@ on:
       vtc_ref:
         description: Branch, tag or commit of versatile-sh/vtc
         default: main
+      corpora:
+        description: JSON list of corpora (realistic, nsx-basic)
+        default: '["realistic","nsx-basic"]'
   schedule:
     - cron: "37 4 * * 1"
 
@@ -25,6 +28,7 @@ env:
   NODE_VERSION: "24"
   REPS: ${{ inputs.reps || '5' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+  CORPORA: ${{ inputs.corpora || '["realistic","nsx-basic"]' }}
 
 jobs:
   setup:
@@ -35,7 +39,9 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
-      - run: bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+      - run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pw-tools
@@ -43,21 +49,31 @@ jobs:
 
   full:
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(inputs.corpora || '["realistic","nsx-basic"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: bench/pw-full.sh
+      - run: bench/pw-full.sh "${{ matrix.corpus }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pw-out-full
+          name: pw-out-full-${{ matrix.corpus }}
           path: ${{ runner.temp }}/out
 
   plan:
     needs: setup
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(inputs.corpora || '["realistic","nsx-basic"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -68,20 +84,25 @@ jobs:
           name: pw-tools
           path: ${{ runner.temp }}/tools
       - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
-      - run: bench/pw-plan.sh
+      - run: bench/pw-plan.sh "${{ matrix.corpus }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pw-out-plan
+          name: pw-out-plan-${{ matrix.corpus }}
           path: ${{ runner.temp }}/out
 
   shard:
     needs: [setup, plan]
     runs-on: ubuntu-24.04
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
+        corpus: ${{ fromJSON(inputs.corpora || '["realistic","nsx-basic"]') }}
         shard: [0, 1, 2, 3]
+        exclude:
+          - corpus: nsx-basic
+            shard: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -93,17 +114,14 @@ jobs:
           path: ${{ runner.temp }}/tools
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: pw-out-plan
-          path: ${{ runner.temp }}/planjob
-      - run: |
-          chmod +x "$RUNNER_TEMP/tools/shinsoku"
-          mkdir -p "$RUNNER_TEMP/work"
-          cp -r "$RUNNER_TEMP/planjob/plan-playwright" "$RUNNER_TEMP/work/"
-      - run: bench/pw-shard.sh "${{ matrix.shard }}"
+          name: pw-out-plan-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/work/plan
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: bench/pw-shard.sh "${{ matrix.corpus }}" "${{ matrix.shard }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pw-out-shard-${{ matrix.shard }}
+          name: pw-out-shard-${{ matrix.corpus }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/out
 
   aggregate:
@@ -117,7 +135,7 @@ jobs:
           pattern: pw-out-*
           path: ${{ runner.temp }}/out
           merge-multiple: true
-      - run: bench/pw-aggregate.sh
+      - run: bench/pw-aggregate.sh "$CORPORA"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

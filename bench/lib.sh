@@ -28,3 +28,10 @@ rotate() {
     printf '%s\n' "${items[$(((k + r) % n))]}"
   done
 }
+
+shards_of() {
+  case "$1" in
+    nsx-basic) echo 3 ;;
+    *) echo 4 ;;
+  esac
+}

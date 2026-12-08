@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Usage: bin/corpus go <cobra|echo|gen300> <dest> [gen300 tarball]
-#        bin/corpus jest mobx <dest>
+# Usage: bin/corpus go <cobra|echo|gen300|realistic> <dest> [tarball dir]
+#        bin/corpus jest <mobx|realistic> <dest>
 # Puts a corpus at <dest> at its pinned revision and prints that revision.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,9 +18,18 @@ case "$kind/$name" in
     repo_var="${upper}_REPO" ref_var="${upper}_REF"
     clone "${!repo_var}" "refs/tags/${!ref_var}"
     ;;
-  go/gen300)
+  go/gen300 | go/realistic)
     mkdir -p "$dest"
-    tar -xzf "$4" -C "$dest"
+    tar -xzf "$4/$name.tgz" -C "$dest"
+    ;;
+  jest/realistic)
+    mkdir -p "$dest"
+    cp -r "$here/corpora/jest-realistic/." "$dest/"
+    (cd "$dest" && node gen.mjs)
+    git -C "$dest" init -q -b main
+    git -C "$dest" add -A
+    export GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z"
+    git -C "$dest" -c user.name=gen -c user.email=gen@example.invalid commit -q -m "Generated suite"
     ;;
   jest/mobx)
     # shellcheck source=/dev/null

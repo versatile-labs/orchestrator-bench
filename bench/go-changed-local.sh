@@ -43,8 +43,9 @@ for id in "${ids[@]}"; do
             sh -c "go test -json ./... > '$OUT/chg-go-$CORPUS-$scenario-$rep.json'" || true
           ;;
         vtc)
+          mapfile -t tr < <(traced "go-changed-local-$CORPUS-$scenario-r$rep")
           measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "change=$id" -- \
-            shinsoku run changed --affected --base "$base" --force-selection --ui stream || true
+            "${tr[@]}" shinsoku run changed --affected --base "$base" --force-selection --ui stream || true
           runs=(.shinsoku/runs/*/)
           cp -r "${runs[-1]}" "$OUT/chg-vtc-$CORPUS-$scenario-$rep"
           ;;

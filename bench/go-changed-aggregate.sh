@@ -28,4 +28,5 @@ done
     echo "- $CORPUS: $(find "$OUT" -maxdepth 1 -name "chgk-skip-$CORPUS-*" | wc -l) of $(find "$OUT" -maxdepth 1 -name "chgk-go-$CORPUS-*" | wc -l) shard runs"
   done
 } >> "$summary"
+"$ROOT/bin/trace-breakdown" --out "$ROOT/results/trace-go-changed.json" --markdown "$summary" "$OUT/trace" || true
 exit "$fail"

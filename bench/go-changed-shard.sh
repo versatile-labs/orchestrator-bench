@@ -31,8 +31,9 @@ for id in "${ids[@]}"; do
           sh -c "if [ -n '$pkgs' ]; then go test -json $pkgs; fi > '$OUT/chgk-go-$CORPUS-$rep-$I.json'" || true
         ;;
       vtc)
+        mapfile -t tr < <(traced "go-changed-shard-$CORPUS-$scenario-r$rep-s$I")
         measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
-          sh -c "if [ \"\$(shinsoku inputs ci --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi" || true
+          "${tr[@]}" sh -c "if [ \"\$(shinsoku inputs ci --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi" || true
         if [ -f ".shinsoku/shards/$rep/$I/test.json" ]; then
           cp ".shinsoku/shards/$rep/$I/test.json" "$OUT/chgk-vtc-$CORPUS-$rep-$I.json"
         fi

@@ -27,8 +27,10 @@ for id in "${ids[@]}"; do
     case "$tool" in
       go) measure --set "scenario=$scenario" --set "tool=go test" --set "rep=$rep" --set phase=plan --set "change=$id" -- \
         sh -c "go list ./... > '$P/naive.txt'" ;;
-      vtc) measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=plan --set "change=$id" -- \
-        shinsoku plan ci --shards 4 --out .shinsoku/plan.json ;;
+      vtc)
+        mapfile -t tr < <(traced "go-changed-plan-$CORPUS-$scenario-r$rep")
+        measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=plan --set "change=$id" -- \
+          "${tr[@]}" shinsoku plan ci --shards 4 --out .shinsoku/plan.json ;;
     esac
   done
   cp .shinsoku/plan.json "$P/plan.json"

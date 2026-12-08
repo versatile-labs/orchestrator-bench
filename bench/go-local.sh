@@ -26,8 +26,10 @@ run_tool() {
         sh -c "go test $flags -json ./... > '$OUT/go-$CORPUS-$scenario-$r.json'" || true
       ;;
     vtc)
+      local tr=()
+      if [ "$r" != 0 ]; then mapfile -t tr < <(traced "go-local-$CORPUS-$scenario-r$r"); fi
       measure --set "scenario=$scenario" --set tool=vtc --set "rep=$r" --set phase=run -- \
-        shinsoku run "$scenario" --ui stream || true
+        "${tr[@]}" shinsoku run "$scenario" --ui stream || true
       local runs=(.shinsoku/runs/*/)
       cp -r "${runs[-1]}" "$OUT/vtc-$CORPUS-$scenario-$r"
       ;;

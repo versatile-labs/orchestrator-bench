@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Turn the vtc traces of a bench run into a per-phase breakdown per scenario and corpus.
+
+Usage: trace-breakdown --out FILE.json [--markdown FILE] TRACE_DIR
+
+TRACE_DIR holds <job>-<corpus>-<scenario>-r<rep>[-s<shard>].jsonl files written by vtc with
+VTC_TRACE (format: the Trace section of the vtc README). For each file it sums the spans by
+phase/name (step and lane spans by phase only), the spawns by command and the run records;
+then it takes the median over the repetitions of each job, corpus, scenario and shard.
+Span CPU is process-wide (see the README), spawn CPU and RSS are the child's own.
+A directory with no traces (a vtc ref without the trace) prints a note and exits 0.
+"""
+
+import argparse
+import json
+import os
+import re
+import statistics
+from collections import defaultdict
+
+NAME = re.compile(r"^(?P<job>go-(?:changed-)?(?:local|plan|shard))-(?P<corpus>[a-z0-9]+)-(?P<scenario>.+)-r(?P<rep>[^-]+?)(?:-s(?P<shard>\d+))?\.jsonl$")
+BY_PHASE = {"step", "lane"}
+TOP = 4
+ENCLOSING = ("execute/", "schedule/", "shard/")
+
+
+def read(path):
+    runs, spans, spawns = [], defaultdict(lambda: [0, 0, 0]), defaultdict(lambda: [0, 0, 0, 0])
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            kind = rec.get("kind")
+            if kind == "run":
+                runs.append(rec)
+            elif kind == "span":
+                key = rec["phase"] if rec["phase"] in BY_PHASE else rec["phase"] + "/" + rec["name"]
+                s = spans[key]
+                s[0] += rec["wall_us"]
+                s[1] += rec["cpu_us"] + rec["child_cpu_us"]
+                s[2] += 1
+            elif kind == "spawn":
+                s = spawns[rec["cmd"]]
+                s[0] += 1
+                s[1] += rec["wall_us"]
+                s[2] += rec["cpu_us"]
+                s[3] = max(s[3], rec["rss_kib"])
+    total = {
+        "processes": len(runs),
+        "wall_ms": sum(r["wall_us"] for r in runs) / 1000,
+        "cpu_ms": sum(r["cpu_us"] + r["child_cpu_us"] for r in runs) / 1000,
+        "self_cpu_ms": sum(r["cpu_us"] for r in runs) / 1000,
+        "self_rss_mib": max((r["rss_kib"] for r in runs), default=0) / 1024,
+        "child_rss_mib": max((r["child_rss_kib"] for r in runs), default=0) / 1024,
+    }
+    return total, spans, spawns
+
+
+def median(values):
+    return round(statistics.median(values), 1) if values else 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--markdown")
+    ap.add_argument("dir")
+    args = ap.parse_args()
+    groups = defaultdict(list)
+    if os.path.isdir(args.dir):
+        for name in sorted(os.listdir(args.dir)):
+            m = NAME.match(name)
+            if m:
+                key = (m["job"], m["corpus"], m["scenario"], m["shard"] or "")
+                groups[key].append(read(os.path.join(args.dir, name)))
+    out = []
+    for (job, corpus, scenario, shard), reps in sorted(groups.items()):
+        totals = {k: median([t[k] for t, _, _ in reps]) for k in reps[0][0]}
+        span_keys = set().union(*(s.keys() for _, s, _ in reps))
+        spans = sorted(({
+            "span": k,
+            "wall_ms": median([s.get(k, [0, 0, 0])[0] / 1000 for _, s, _ in reps]),
+            "cpu_ms": median([s.get(k, [0, 0, 0])[1] / 1000 for _, s, _ in reps]),
+            "count": median([s.get(k, [0, 0, 0])[2] for _, s, _ in reps]),
+        } for k in span_keys), key=lambda r: (-r["wall_ms"], r["span"]))
+        spawn_keys = set().union(*(p.keys() for _, _, p in reps))
+        spawns = sorted(({
+            "cmd": k,
+            "count": median([p.get(k, [0, 0, 0, 0])[0] for _, _, p in reps]),
+            "wall_ms": median([p.get(k, [0, 0, 0, 0])[1] / 1000 for _, _, p in reps]),
+            "cpu_ms": median([p.get(k, [0, 0, 0, 0])[2] / 1000 for _, _, p in reps]),
+            "rss_mib": median([p.get(k, [0, 0, 0, 0])[3] / 1024 for _, _, p in reps]),
+        } for k in spawn_keys), key=lambda r: (-r["wall_ms"], r["cmd"]))
+        out.append({"job": job, "corpus": corpus, "scenario": scenario, "shard": shard, "reps": len(reps),
+                    "total": totals, "spans": spans, "spawns": spawns})
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with open(args.out, "w") as f:
+        json.dump(out, f, indent=1, sort_keys=True)
+        f.write("\n")
+    if not args.markdown:
+        return
+    with open(args.markdown, "a") as md:
+        md.write("\n### vtc trace: per-phase breakdown (median over reps)\n\n")
+        if not out:
+            md.write("No traces: the vtc ref has no `VTC_TRACE` support.\n")
+            return
+        md.write("| job | corpus | scenario | shard | wall ms | cpu ms | rss MiB self/child | top spans: wall ms (cpu ms) | spawns: n, wall ms, cpu ms |\n")
+        md.write("|---|---|---|---|---|---|---|---|---|\n")
+        for g in out:
+            t = g["total"]
+            leaves = [s for s in g["spans"] if not s["span"].startswith(ENCLOSING)]
+            spans = "; ".join(f"{s['span']} {s['wall_ms']:.0f} ({s['cpu_ms']:.0f})" for s in leaves[:TOP])
+            spawns = "; ".join(f"{p['cmd']} x{p['count']:g} {p['wall_ms']:.0f}/{p['cpu_ms']:.0f}" for p in g["spawns"][:TOP])
+            md.write(f"| {g['job']} | {g['corpus']} | {g['scenario']} | {g['shard'] or '-'} | {t['wall_ms']:.0f} | {t['cpu_ms']:.0f} | "
+                     f"{t['self_rss_mib']:.0f}/{t['child_rss_mib']:.0f} | {spans} | {spawns} |\n")
+
+
+if __name__ == "__main__":
+    main()

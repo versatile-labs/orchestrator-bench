@@ -20,6 +20,13 @@ parity() {
   "$ROOT/bin/parity" "$@" --record "$RAW" --set "suite=$SUITE" --set "corpus=$CORPUS"
 }
 
+# traced <name>: the words that run the next command with VTC_TRACE set to $OUT/trace/<name>.jsonl.
+# A vtc build without the trace ignores the variable, so every ref can be measured with it.
+traced() {
+  mkdir -p "$OUT/trace"
+  printf '%s\n' env "VTC_TRACE=$OUT/trace/$1.jsonl"
+}
+
 rotate() {
   local r="$1"
   shift

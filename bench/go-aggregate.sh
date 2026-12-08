@@ -15,4 +15,5 @@ for CORPUS in "${corpora[@]}"; do
 done
 "$ROOT/bin/summarize" --suite go --first realistic --out "$ROOT/results/go.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" \
   --tools "go test,vtc" "$OUT"/raw-go-*.jsonl || fail=1
+"$ROOT/bin/trace-breakdown" --out "$ROOT/results/trace-go.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" "$OUT/trace" || true
 exit "$fail"

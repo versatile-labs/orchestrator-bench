@@ -23,8 +23,9 @@ for ((r = 1; r <= REPS; r++)); do
           sh -c "if [ -n '$pkgs' ]; then go test -count=1 -timeout=0 -json $pkgs; fi > '$OUT/naive-$CORPUS-$r-$I.json'" || true
         ;;
       vtc)
+        mapfile -t tr < <(traced "go-shard-$CORPUS-ci-k4-r$r-s$I")
         measure --set scenario=ci-k4 --set tool=vtc --set "rep=$r" --set phase=run --set "shard=$I" -- \
-          shinsoku test --shard "$I" --out ".shinsoku/shards/r$r/$I" || true
+          "${tr[@]}" shinsoku test --shard "$I" --out ".shinsoku/shards/r$r/$I" || true
         mkdir -p "$OUT/vtc-$CORPUS-r$r"
         cp -r ".shinsoku/shards/r$r/$I" "$OUT/vtc-$CORPUS-r$r/$I"
         ;;

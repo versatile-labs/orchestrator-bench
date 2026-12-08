@@ -190,7 +190,12 @@ gh workflow run jest.yml -f tools=all -f reps=5 -f corpora='["realistic","mobx"]
 
 By default a run measures vtc only, three repetitions, on the `realistic` corpus of each workflow;
 `corpora` adds the others (Go: `cobra`, `echo`, `gen300`; Jest: `mobx`; Playwright: `nsx-basic`).
-`vtc_ref` picks another vtc branch, tag or commit. Nothing here is meant to run on a laptop: the
+`vtc_ref` picks another vtc branch, tag or commit. On `go-changed.yml`, `-f deps_cache=on` adds a
+`deps` job per corpus that warms the compiled dependencies with vtc's `action/deps-cache` (taken from
+`vtc_ref`, so the ref must contain it) and saves them; each shard restores them read-only, with the same
+inputs, and vtc's GOCACHE starts from them instead of empty. `go test` stays cold, and the env record
+of each shard carries `deps_cache`. The first run of a key warms; compare a run whose shards report
+`hit=true` with a `deps_cache=off` run. Nothing here is meant to run on a laptop: the
 measurement needs a runner with passwordless `sudo` for its cgroup.
 
 ## Licence

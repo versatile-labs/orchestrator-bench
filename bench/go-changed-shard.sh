@@ -4,13 +4,15 @@
 # shard when what it reads hashes the same as on the base (`shinsoku inputs --plan --shard --hash`, the
 # key a CI cache of shard results would use), and runs `shinsoku test --shard` otherwise. With an
 # affected plan (`plan --affected`), vtc always runs its shard and an empty one starts no go test.
+# With DEPS_GOCACHE set (the deps_cache arm), vtc's GOCACHE starts from that restored cache of compiled
+# dependencies instead of empty; go test stays cold.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
 SUITE=go CORPUS="$1" I="$2"
 RAW="$OUT/raw-go-changed-shard-$CORPUS-$I.jsonl"
 mapfile -t ids < <(awk -v c="$CORPUS" '$1 == c { print $2 }' "$ROOT/corpora/go/changes.txt")
 ids+=(fail)
-record_env "go=$(go env GOVERSION)"
+record_env "go=$(go env GOVERSION)" "deps_cache=${DEPS_CACHE:-off}"
 calibrate
 r=0
 for id in "${ids[@]}"; do
@@ -34,6 +36,9 @@ for id in "${ids[@]}"; do
   for tool in $(rotate_measured "$r" go vtc); do
     export GOCACHE="$WORK/gocache-$tool"
     rm -rf "$GOCACHE"
+    if [ "$tool" = vtc ] && [ -n "${DEPS_GOCACHE:-}" ]; then
+      cp -a "$DEPS_GOCACHE" "$GOCACHE"
+    fi
     case "$tool" in
       go)
         measure --set "scenario=$scenario" --set "tool=go test" --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \

@@ -33,6 +33,16 @@ for scenario in warm cold; do
   done
 done
 mkdir -p "$OUT/plan-jest-$CORPUS"
-shinsoku jest times merge .shinsoku/jest-prime/* .shinsoku/jest-warm-r*/* --out "$OUT/plan-jest-$CORPUS/jest-times.json"
+timed=()
+for dir in .shinsoku/jest-prime/* .shinsoku/jest-warm-r*/*; do
+  if [ -f "$dir/times.json" ]; then
+    timed+=("$dir")
+  fi
+done
+if [ "${#timed[@]}" -gt 0 ]; then
+  shinsoku jest times merge "${timed[@]}" --out "$OUT/plan-jest-$CORPUS/jest-times.json"
+else
+  echo "no passing vtc record left timings: the CI shards plan without them" >&2
+fi
 cp "$OUT/jest-$CORPUS-warm-1.json" "$OUT/jest-reference-$CORPUS.json"
 exit "$fail"

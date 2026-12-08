@@ -7,3 +7,6 @@ C="$WORK/$CORPUS"
 COMMIT="$("$ROOT/bin/corpus" jest "$CORPUS" "$C")"
 cd "$C"
 npm ci --ignore-scripts --no-audit --no-fund
+if [ "$CORPUS" = mobx ]; then
+  npm run build --workspaces --if-present > "$WORK/build.log" 2>&1 || tail -20 "$WORK/build.log"
+fi

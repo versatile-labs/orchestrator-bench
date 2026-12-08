@@ -6,7 +6,9 @@
 I="$2"
 RAW="$OUT/raw-jest-shard-$CORPUS-$I.jsonl"
 mkdir -p .shinsoku
-cp "$WORK/plan/plan-jest-$CORPUS/jest-times.json" .shinsoku/jest-times.json
+if [ -f "$WORK/plan/plan-jest-$CORPUS/jest-times.json" ]; then
+  cp "$WORK/plan/plan-jest-$CORPUS/jest-times.json" .shinsoku/jest-times.json
+fi
 for ((r = 1; r <= REPS; r++)); do
   for tool in $(rotate "$r" jest vtc); do
     case "$tool" in

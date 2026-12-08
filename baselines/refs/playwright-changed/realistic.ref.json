@@ -1,0 +1,128 @@
+{
+"durations_s": [
+2.558,
+1.485,
+1.504,
+1.435,
+1.504,
+0.137,
+0.138,
+0.127,
+0.127,
+0.14,
+0.141,
+0.148,
+0.254,
+0.317,
+0.154,
+0.133,
+0.144,
+0.145,
+0.164,
+0.157,
+0.4,
+0.132,
+0.131,
+0.128,
+0.145,
+0.142,
+0.146,
+0.126,
+0.141
+],
+"failing_only": false,
+"kind": "playwright",
+"sources": [
+"chgfull-realistic-1.json"
+],
+"tests": {
+"chromium > import.spec.ts > import case 0": [
+"passed"
+],
+"chromium > import.spec.ts > import case 1": [
+"passed"
+],
+"chromium > import.spec.ts > import case 2": [
+"passed"
+],
+"chromium > import.spec.ts > import case 3": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 0": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 1": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 2": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 3": [
+"passed"
+],
+"chromium > profile.spec.ts > profile step 4": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 0": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 1": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 10": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 11": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 12": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 13": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 14": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 15": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 16": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 17": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 18": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 19": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 2": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 3": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 4": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 5": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 6": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 7": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 8": [
+"passed"
+],
+"chromium > todo-basic.spec.ts > todo-basic case 9": [
+"passed"
+]
+},
+"units": 29
+}

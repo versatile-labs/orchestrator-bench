@@ -1,7 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Seeded durations in milliseconds, skewed towards lowMs with a tail up to highMs. */
-export function durations(seed: number, count: number, lowMs: number, highMs: number): number[] {
+const steps = [20, 100, 1000, 2000];
+const unitWeights = [70, 27, 3, 0];
+const slowWeights = [20, 30, 35, 15];
+
+/** Seeded simulated latencies of 20 ms, 100 ms, 1 s or 2 s; slow files weigh towards the long ones. */
+export function durations(seed: number, count: number, slow: boolean): number[] {
   let state = seed >>> 0;
   const next = () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -10,7 +14,15 @@ export function durations(seed: number, count: number, lowMs: number, highMs: nu
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  return Array.from({ length: count }, () => Math.round(lowMs * Math.pow(highMs / lowMs, next() ** 2)));
+  const weights = slow ? slowWeights : unitWeights;
+  return Array.from({ length: count }, () => {
+    let roll = Math.floor(next() * 100);
+    for (const [j, w] of weights.entries()) {
+      if (roll < w) return steps[j];
+      roll -= w;
+    }
+    return steps[0];
+  });
 }
 
 /** Opens the app with a simulated save latency. */

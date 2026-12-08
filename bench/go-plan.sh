@@ -6,7 +6,7 @@
 . "$(dirname "$0")/lib.sh"
 SUITE=go CORPUS="$1"
 C="$WORK/corpus"
-COMMIT="$("$ROOT/bin/corpus" go "$CORPUS" "$C" "$TOOLS/gen300.tgz")"
+COMMIT="$("$ROOT/bin/corpus" go "$CORPUS" "$C" "$TOOLS")"
 RAW="$OUT/raw-go-plan-$CORPUS.jsonl"
 P="$OUT/plan-$CORPUS"
 mkdir -p "$P"

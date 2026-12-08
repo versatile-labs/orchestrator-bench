@@ -13,6 +13,6 @@ for CORPUS in "${corpora[@]}"; do
       --set scenario=ci-k4 --set tool=vtc --set "rep=$r" || fail=1
   done
 done
-"$ROOT/bin/summarize" --suite go --out "$ROOT/results/go.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" \
+"$ROOT/bin/summarize" --suite go --first realistic --out "$ROOT/results/go.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" \
   --tools "go test,vtc" "$OUT"/raw-go-*.jsonl || fail=1
 exit "$fail"

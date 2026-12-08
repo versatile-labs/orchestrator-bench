@@ -1,7 +1,7 @@
 import { test } from "@playwright/test";
 import { addItems, durations, open, save } from "./helpers";
 
-const cases = durations(37, 6, 800, 3000);
+const cases = durations(37, 6, true);
 
 test.describe.serial("settings flow", () => {
   for (const [index, ms] of cases.entries()) {

@@ -11,7 +11,7 @@ on:
         default: main
       corpora:
         description: JSON list of corpora
-        default: '["cobra","echo","gen300"]'
+        default: '["realistic","cobra","echo","gen300"]'
   schedule:
     - cron: "17 4 * * 1"
 
@@ -41,12 +41,13 @@ jobs:
           cache: false
       - id: corpora
         env:
-          CORPORA: ${{ inputs.corpora || '["cobra","echo","gen300"]' }}
+          CORPORA: ${{ inputs.corpora || '["realistic","cobra","echo","gen300"]' }}
         run: echo "list=$CORPORA" >> "$GITHUB_OUTPUT"
       - run: |
           mkdir -p "$RUNNER_TEMP/tools"
           bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
-          bin/gen300-tarball "$RUNNER_TEMP/tools/gen300.tgz"
+          bin/gen-tarball "$RUNNER_TEMP/tools/gen300.tgz" -n 300 -mix skewed
+          bin/gen-tarball "$RUNNER_TEMP/tools/realistic.tgz" -n 200 -mix realistic -seed 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: go-tools

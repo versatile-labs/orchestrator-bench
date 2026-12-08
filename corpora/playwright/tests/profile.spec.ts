@@ -3,7 +3,7 @@ import { addItems, durations, open, save } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
-const cases = durations(43, 5, 800, 3500);
+const cases = durations(43, 5, false);
 
 for (const [index, ms] of cases.entries()) {
   test(`profile step ${index}`, async ({ page }) => {

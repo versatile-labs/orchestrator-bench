@@ -8,7 +8,7 @@ command starts is counted, even one that was reparented. Memory is the peak, ove
 samples every --interval seconds, of the RSS and the PSS summed over every process
 of that cgroup. Without a usable cgroup (no passwordless sudo, no cgroup v2) it falls
 back to getrusage of waited children and a /proc walk of descendants; the line says
-which method was used.
+which method was used. The command reads an empty standard input.
 """
 
 import argparse
@@ -114,22 +114,14 @@ def main():
         labels[key] = value
 
     cg = make_cgroup()
-    read_fd, write_fd = os.pipe()
-
-    def wait_for_go():
-        os.close(write_fd)
-        os.read(read_fd, 1)
-        os.close(read_fd)
-
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
-    proc = subprocess.Popen(cmd, preexec_fn=wait_for_go, pass_fds=(read_fd, write_fd))
-    os.close(read_fd)
+    proc = subprocess.Popen(["sh", "-c", 'read -r _; exec "$@"', "measure", *cmd], stdin=subprocess.PIPE)
     method = "rusage"
     if cg and sudo("sh", "-c", f"echo {proc.pid} > {cg}/cgroup.procs"):
         method = "cgroup"
     start = time.monotonic()
-    os.write(write_fd, b"x")
-    os.close(write_fd)
+    proc.stdin.write(b"go\n")
+    proc.stdin.close()
 
     peak = {"rss": 0, "pss": 0}
     done = threading.Event()

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { addItems, durations, open } from "./helpers";
 
 const queries = ["task", "1", "2", "3", "x", "task 4", "TASK", "ta", "k 0", "none"];
-const cases = durations(29, queries.length * 3, 100, 1500);
+const cases = durations(29, queries.length * 3, false);
 
 for (const [index, ms] of cases.entries()) {
   const query = queries[index % queries.length];

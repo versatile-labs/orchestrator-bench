@@ -1,0 +1,9 @@
+{
+  "name": "orchestrator-bench-jest-corpus",
+  "private": true,
+  "description": "A generated Jest suite whose tests take 20 ms, 100 ms, 1 s or 2 s, seeded.",
+  "license": "MIT",
+  "devDependencies": {
+    "jest": "30.5.2"
+  }
+}

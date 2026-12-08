@@ -1,12 +1,39 @@
 # shellcheck shell=bash
-# Shared setup of the Playwright jobs: install the corpus and chromium, outside any measurement.
+# Shared setup of the Playwright jobs for the corpus named by $1, outside any measurement.
+# realistic: our generated suite, four shards. nsx-basic: examples/basic of NSXBet/test-orchestrator
+# at a pinned commit, cloned at run time and run as-is, three shards as its README plans.
 # shellcheck source=bench/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-SUITE=playwright CORPUS=generated
-C="$ROOT/corpora/playwright"
-COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
+SUITE=playwright CORPUS="$1"
+(cd "$ROOT/corpora/playwright" && npm ci --no-audit --no-fund)
+NSX="$ROOT/corpora/playwright/node_modules/.bin/playwright-orchestrator"
+K="$(shards_of "$CORPUS")"
+SCEN="ci-k$K"
+export NSX SCEN K
+case "$CORPUS" in
+  realistic)
+    C="$ROOT/corpora/playwright"
+    COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
+    ;;
+  nsx-basic)
+    # shellcheck source=/dev/null
+    . "$ROOT/corpora/playwright/peer.env"
+    if [ ! -d "$WORK/nsx/.git" ]; then
+      git init -q "$WORK/nsx"
+      git -C "$WORK/nsx" fetch -q --depth 1 "$NSX_REPO" "$NSX_REF"
+      git -C "$WORK/nsx" -c advice.detachedHead=false checkout -q FETCH_HEAD
+    fi
+    C="$WORK/nsx/examples/basic"
+    COMMIT="$NSX_REF"
+    (cd "$C" && npm ci --no-audit --no-fund)
+    printf 'version: 1\ngates:\n  check:\n    steps:\n      - id: e2e\n        run: npx playwright test\n        split: {by: playwright, shards: %s, args: []}\n' "$K" > "$C/shinsoku.yml"
+    ;;
+  *)
+    echo "unknown corpus $CORPUS" >&2
+    exit 2
+    ;;
+esac
 cd "$C"
-npm ci --no-audit --no-fund
 npx playwright install --with-deps chromium
 
 pw_json() {

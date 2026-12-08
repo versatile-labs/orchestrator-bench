@@ -1,28 +1,38 @@
 #!/usr/bin/env bash
-# Usage: bench/jest-local.sh
-# One machine: npx jest against shinsoku jest run; also writes the timings the CI shards plan from.
+# Usage: bench/jest-local.sh <corpus>
+# One machine: npx jest against shinsoku jest run, warm (Jest's transform cache primed) and cold (--no-cache).
+# Also writes the timings the CI shards plan from.
 # shellcheck source=bench/jest-setup.sh
 . "$(dirname "$0")/jest-setup.sh"
-RAW="$OUT/raw-jest-local.jsonl"
+RAW="$OUT/raw-jest-local-$CORPUS.jsonl"
 fail=0
 npx jest --json --outputFile="$WORK/prime.json" > /dev/null 2>&1 || true
 shinsoku jest run --out .shinsoku/jest-prime || true
-for ((r = 1; r <= REPS; r++)); do
-  for tool in $(rotate "$r" jest vtc); do
-    case "$tool" in
-      jest)
-        measure --set scenario=one-machine --set tool=jest --set "rep=$r" --set phase=run -- \
-          npx jest --json --outputFile="$OUT/jest-$r.json" || true
-        ;;
-      vtc)
-        measure --set scenario=one-machine --set tool=vtc --set "rep=$r" --set phase=run -- \
-          shinsoku jest run --out ".shinsoku/jest-r$r" || true
-        ;;
-    esac
+for scenario in warm cold; do
+  extra=()
+  if [ "$scenario" = cold ]; then
+    extra=(--no-cache)
+  fi
+  for ((r = 1; r <= REPS; r++)); do
+    for tool in $(rotate "$r" jest vtc); do
+      case "$tool" in
+        jest)
+          measure --set "scenario=$scenario" --set tool=jest --set "rep=$r" --set phase=run -- \
+            npx jest "${extra[@]}" --json --outputFile="$OUT/jest-$CORPUS-$scenario-$r.json" || true
+          ;;
+        vtc)
+          measure --set "scenario=$scenario" --set tool=vtc --set "rep=$r" --set phase=run -- \
+            shinsoku jest run --out ".shinsoku/jest-$scenario-r$r" -- "${extra[@]}" || true
+          mkdir -p "$OUT/vtc-jest-$CORPUS-$scenario-r$r"
+          cp -r ".shinsoku/jest-$scenario-r$r/." "$OUT/vtc-jest-$CORPUS-$scenario-r$r/" || true
+          ;;
+      esac
+    done
+    parity jest --root "$C" --ref "$OUT/jest-$CORPUS-$scenario-$r.json" --got ".shinsoku/jest-$scenario-r$r/*/report-*.json" \
+      --set "scenario=$scenario" --set tool=vtc --set "rep=$r" || fail=1
   done
-  parity jest --root "$C" --ref "$OUT/jest-$r.json" --got ".shinsoku/jest-r$r/*/report-*.json" \
-    --set scenario=one-machine --set tool=vtc --set "rep=$r" || fail=1
 done
-shinsoku jest times merge .shinsoku/jest-prime/* .shinsoku/jest-r*/* --out "$OUT/jest-times.json"
-cp "$OUT/jest-1.json" "$OUT/jest-reference.json"
+mkdir -p "$OUT/plan-jest-$CORPUS"
+shinsoku jest times merge .shinsoku/jest-prime/* .shinsoku/jest-warm-r*/* --out "$OUT/plan-jest-$CORPUS/jest-times.json"
+cp "$OUT/jest-$CORPUS-warm-1.json" "$OUT/jest-reference-$CORPUS.json"
 exit "$fail"

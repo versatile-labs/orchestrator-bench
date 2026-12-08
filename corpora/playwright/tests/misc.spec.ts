@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addItems, durations, open, save } from "./helpers";
 
-const cases = durations(59, 14, 200, 2500);
+const cases = durations(59, 14, false);
 
 for (const [index, ms] of cases.entries()) {
   test(`misc case ${index}`, async ({ page }) => {

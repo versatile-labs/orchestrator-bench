@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /corpora/playwright
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]
+  - package-ecosystem: gomod
+    directory: /corpora/gen300
+    schedule:
+      interval: weekly
+    groups:
+      gomod:
+        update-types: [minor, patch]

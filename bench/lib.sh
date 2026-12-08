@@ -1,0 +1,30 @@
+# shellcheck shell=bash
+# Shared setup of the bench scripts: folders, the measure wrapper and the repetition order.
+set -euo pipefail
+ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+BASE="${RUNNER_TEMP:-/tmp/orchestrator-bench}"
+WORK="$BASE/work"
+OUT="$BASE/out"
+TOOLS="$BASE/tools"
+REPS="${REPS:-5}"
+mkdir -p "$WORK" "$OUT" "$TOOLS"
+if [ -x "$TOOLS/shinsoku" ]; then
+  export PATH="$TOOLS:$PATH"
+fi
+
+measure() {
+  "$ROOT/bin/measure" --out "$RAW" --set "suite=$SUITE" --set "corpus=$CORPUS" --set "commit=$COMMIT" "$@"
+}
+
+parity() {
+  "$ROOT/bin/parity" "$@" --record "$RAW" --set "suite=$SUITE" --set "corpus=$CORPUS"
+}
+
+rotate() {
+  local r="$1"
+  shift
+  local items=("$@") n="$#" k
+  for ((k = 0; k < n; k++)); do
+    printf '%s\n' "${items[$(((k + r) % n))]}"
+  done
+}

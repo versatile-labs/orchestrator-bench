@@ -1,0 +1,159 @@
+name: go
+
+on:
+  workflow_dispatch:
+    inputs:
+      reps:
+        description: Measured repetitions per tool (at least 5 for a published number)
+        default: "5"
+      vtc_ref:
+        description: Branch, tag or commit of versatile-sh/vtc
+        default: main
+      corpora:
+        description: JSON list of corpora
+        default: '["cobra","echo","gen300"]'
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: "1.27.3"
+  GOTOOLCHAIN: local
+  REPS: ${{ inputs.reps || '5' }}
+  VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    outputs:
+      corpora: ${{ steps.corpora.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - id: corpora
+        env:
+          CORPORA: ${{ inputs.corpora || '["cobra","echo","gen300"]' }}
+        run: echo "list=$CORPORA" >> "$GITHUB_OUTPUT"
+      - run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+          bin/gen300-tarball "$RUNNER_TEMP/tools/gen300.tgz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-tools
+          path: ${{ runner.temp }}/tools
+
+  local:
+    needs: setup
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-tools
+          path: ${{ runner.temp }}/tools
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: bench/go-local.sh "${{ matrix.corpus }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-local-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  plan:
+    needs: setup
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-tools
+          path: ${{ runner.temp }}/tools
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: bench/go-plan.sh "${{ matrix.corpus }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-plan-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  shard:
+    needs: [setup, plan]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-tools
+          path: ${{ runner.temp }}/tools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-plan-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/planjob
+      - run: |
+          chmod +x "$RUNNER_TEMP/tools/shinsoku"
+          mkdir -p "$RUNNER_TEMP/work"
+          cp -r "$RUNNER_TEMP/planjob/plan-${{ matrix.corpus }}" "$RUNNER_TEMP/work/"
+      - run: bench/go-shard.sh "${{ matrix.corpus }}" "${{ matrix.shard }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-shard-${{ matrix.corpus }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  aggregate:
+    needs: [setup, local, plan, shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: go-*-*
+          path: ${{ runner.temp }}/out
+          merge-multiple: true
+      - env:
+          CORPORA: ${{ needs.setup.outputs.corpora }}
+        run: bench/go-aggregate.sh "$CORPORA"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-go
+          path: results/go.json

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: bench/go-shard.sh <corpus> <shard 0..3>
-# One CI shard: the naive split (every fourth package of go list) against vtc test --shard, fresh GOCACHE each run.
+# One CI shard: the naive split (every fourth package of go list) against vtc test --shard, fresh GOCACHE each
+# run, removed after it so a large corpus does not fill the disk.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
 SUITE=go CORPUS="$1" I="$2"
@@ -34,5 +35,6 @@ for ((r = 1; r <= REPS; r++)); do
         cp -r ".shinsoku/shards/r$r/$I" "$OUT/vtc-$CORPUS-r$r/$I"
         ;;
     esac
+    rm -rf "$GOCACHE"
   done
 done

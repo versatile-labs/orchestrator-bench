@@ -18,6 +18,25 @@ same outcome for each test. A run that drops, doubles or changes a test fails it
 The orchestrators are installed and run as their own documentation describes; no code of theirs is
 copied here. Only the orchestrators' public commands are used.
 
+## Large corpora
+
+Real products' own suites, a few minutes long in one job, where the split matters most. Each is
+cloned at a pinned commit (`corpora/<suite>/corpora.env`), installed and built as its own CI does,
+and run through the same scripts, parity checks and baselines as the corpora above. None is in a
+workflow's default `corpora`: name them to run them.
+
+| Corpus | Suite | Product (company) | Licence | Pinned commit | Changes made to run it with the plain runner |
+|---|---|---|---|---|---|
+| `prometheus` | Go | [Prometheus](https://github.com/prometheus/prometheus) (CNCF, started at SoundCloud) | Apache-2.0 | `646552db48a98789cc54f85709b3fa9aebbf1631` | None |
+| `pebble` | Go | [Pebble](https://github.com/cockroachdb/pebble) (Cockroach Labs) | BSD-3-Clause | `a995e890c06ef86c583927906e16e7f313083a3f` | `internal/lint` removed: its test installs linters from the network |
+| `react` | Jest | [React](https://github.com/react/react) (Meta) | MIT | `ec57b8ff4b6e9ae7f2de1f71968648c99b252130` | The `jest` key that blocks plain `jest` is removed from `package.json`; `jest.config.js` loads `scripts/jest/config.source.js` with `NODE_ENV=development` and `RELEASE_CHANNEL=stable`, the config of React's `yarn test -r=stable --env=development` |
+| `reactnative` | Jest | [React Native](https://github.com/react/react-native) (Meta) | MIT | `656ddf6182fda72f4ce629972771b6399ed5b1b6` | None; the two codegen builds its CI runs before Jest |
+| `sveltekit` | Playwright | [SvelteKit](https://github.com/sveltejs/kit) (Svelte, Vercel) | MIT | `ae12ffa7c113a7ebd7b704c5b2dcba0b91fc45db` | The `basics` app's `test/playwright`, build mode, JS project only, renamed `chromium`, bundled Chromium instead of the Chrome channel, four workers as its CI, the app's `setup.js` as `globalSetup` (`corpora/playwright/shims/`) |
+| `astro` | Playwright | [Astro](https://github.com/withastro/astro) (The Astro Technology Company) | MIT | `46ac10f52e6665e3b9fb9319cc4a96c33b5e2172` | The `packages/astro` e2e suite; its one project renamed `chromium`, bundled Chromium instead of the Chrome channel |
+
+The runners set `CI=true`, and these configs read it: SvelteKit and Astro retry a failed test twice
+(a test that passes on a retry is `passed` for parity) and Astro runs one worker.
+
 ## Scenarios
 
 | Scenario | Meaning |
@@ -111,7 +130,16 @@ gh workflow run jest.yml -f tools=all -f reps=5 -f corpora='["realistic","mobx"]
 ```
 
 By default a run measures vtc only, three repetitions, on the `realistic` corpus of each workflow;
-`corpora` adds the others (Go: `cobra`, `echo`, `gen300`; Jest: `mobx`; Playwright: `nsx-basic`).
+`corpora` adds the others (Go: `cobra`, `echo`, `gen300`, `prometheus`, `pebble`; Jest: `mobx`,
+`react`, `reactnative`; Playwright: `nsx-basic`, `sveltekit`, `astro`). A large corpus has no stored
+baseline until a `tools=all` run on `main` seeds it:
+
+```sh
+gh workflow run go.yml -f tools=all -f corpora='["prometheus","pebble"]'
+gh workflow run jest.yml -f tools=all -f corpora='["react","reactnative"]'
+gh workflow run playwright.yml -f tools=all -f corpora='["sveltekit","astro"]'
+```
+
 `vtc_ref` picks another vtc branch, tag or commit. Nothing here is meant to run on a laptop: the
 measurement needs a runner with passwordless `sudo` for its cgroup.
 

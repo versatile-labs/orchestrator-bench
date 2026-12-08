@@ -15,6 +15,7 @@ go mod download
 record_env "go=$(go env GOVERSION)"
 calibrate
 GOCACHE="$WORK/gocache-cal" shinsoku run ci --ui stream || true
+rm -rf "$WORK/gocache-cal"
 for ((r = 1; r <= REPS; r++)); do
   for tool in $(rotate_measured "$r" go vtc); do
     export GOCACHE="$WORK/gocache-plan-$r-$tool"
@@ -25,6 +26,7 @@ for ((r = 1; r <= REPS; r++)); do
       vtc) measure --set scenario=ci-k4 --set tool=vtc --set "rep=$r" --set phase=plan -- \
         shinsoku plan ci --shards 4 --out .shinsoku/plan.json ;;
     esac
+    rm -rf "$GOCACHE"
   done
 done
 cp .shinsoku/plan.json "$P/plan.json"

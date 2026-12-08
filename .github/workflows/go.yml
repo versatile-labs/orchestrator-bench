@@ -15,6 +15,9 @@ on:
       vtc_plan_flags:
         description: Extra flags of the measured vtc plan, such as --build
         default: ""
+      vtc_shard_env:
+        description: Environment of the measured vtc shard, such as GOMAXPROCS=2
+        default: ""
   schedule:
     - cron: "17 4 * * 1"
 
@@ -31,6 +34,7 @@ env:
   REPS: ${{ inputs.reps || '5' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
   VTC_PLAN_FLAGS: ${{ inputs.vtc_plan_flags || '' }}
+  VTC_SHARD_ENV: ${{ inputs.vtc_shard_env || '' }}
 
 jobs:
   setup:

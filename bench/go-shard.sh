@@ -26,7 +26,7 @@ for ((r = 1; r <= REPS; r++)); do
         rm -rf .shinsoku/build
         if [ -d "$P/build" ]; then cp -r "$P/build" .shinsoku/build; fi
         measure --set scenario=ci-k4 --set tool=vtc --set "rep=$r" --set phase=run --set "shard=$I" -- \
-          shinsoku test --shard "$I" --out ".shinsoku/shards/r$r/$I" || true
+          env ${VTC_SHARD_ENV:-} shinsoku test --shard "$I" --out ".shinsoku/shards/r$r/$I" || true
         mkdir -p "$OUT/vtc-$CORPUS-r$r"
         cp -r ".shinsoku/shards/r$r/$I" "$OUT/vtc-$CORPUS-r$r/$I"
         ;;

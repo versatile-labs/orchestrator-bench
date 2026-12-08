@@ -47,7 +47,8 @@ jobs:
           cache: false
       - run: |
           mkdir -p "$RUNNER_TEMP/tools"
-          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" > "$RUNNER_TEMP/tools/vtc.sha"
+          cat "$RUNNER_TEMP/tools/vtc.sha"
           (cd tools/calibrate && go build -trimpath -o "$RUNNER_TEMP/tools/calibrate" .)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

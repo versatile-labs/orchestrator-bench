@@ -51,7 +51,8 @@ jobs:
         run: echo "list=$CORPORA" >> "$GITHUB_OUTPUT"
       - run: |
           mkdir -p "$RUNNER_TEMP/tools"
-          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" > "$RUNNER_TEMP/tools/vtc.sha"
+          cat "$RUNNER_TEMP/tools/vtc.sha"
           (cd tools/calibrate && go build -trimpath -o "$RUNNER_TEMP/tools/calibrate" .)
           bin/gen-tarball "$RUNNER_TEMP/tools/gen300.tgz" -n 300 -mix skewed
           bin/gen-tarball "$RUNNER_TEMP/tools/realistic.tgz" -n 200 -mix realistic -seed 7

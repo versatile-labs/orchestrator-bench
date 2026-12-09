@@ -197,7 +197,11 @@ By default a run measures vtc only, three repetitions, on the `realistic` corpus
 `vtc_ref`, so the ref must contain it) and saves them; each shard restores them read-only, with the same
 inputs, and vtc's GOCACHE starts from them instead of empty. `go test` stays cold, and the env record
 of each shard carries `deps_cache`. The first run of a key warms; compare a run whose shards report
-`hit=true` with a `deps_cache=off` run. Nothing here is meant to run on a laptop: the
+`hit=true` with a `deps_cache=off` run. On `go.yml` and `go-changed.yml`, `-f profile=on` adds, after the
+measured repetitions, one unmeasured run of each tool per warm case (`warm`, `changed-warm`) under `strace`,
+with vtc's CPU and allocation profiles (`VTC_PPROF`) and its trace (`VTC_TRACE`, when the ref has it): the
+local job's artifact holds them in `profile/<tool>-<corpus>-<case>/`, and the job summary lists every process
+started, with its start and its life (`bin/spawns`). Nothing here is meant to run on a laptop: the
 measurement needs a runner with passwordless `sudo` for its cgroup.
 
 ## Licence

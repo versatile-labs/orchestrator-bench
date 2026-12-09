@@ -53,6 +53,19 @@ for id in "${ids[@]}"; do
           ;;
       esac
     done
+    if [ "$kind" = changed-warm ] && [ "$id" != fail ]; then
+      for tool in go vtc; do
+        [ -d "$WORK/gocache-parent-$tool" ] || continue
+        export GOCACHE="$WORK/gocache-run"
+        rm -rf "$GOCACHE" .shinsoku
+        cp -a "$WORK/gocache-parent-$tool" "$GOCACHE"
+        if [ "$tool" = go ]; then
+          profiled "go-$CORPUS-changed-warm-$rep" sh -c 'go test -json ./... > /dev/null'
+        else
+          profiled "vtc-$CORPUS-changed-warm-$rep" shinsoku run changed --affected --base "$base" --force-selection --ui stream
+        fi
+      done
+    fi
     parity go --failing-only --ref "$(ref_or "go-changed/$CORPUS-$scenario-$rep" "$OUT/chg-go-$CORPUS-$scenario-$rep.json")" --got "$OUT/chg-vtc-$CORPUS-$scenario-$rep/steps/*.json" \
       --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" || fail=1
   done

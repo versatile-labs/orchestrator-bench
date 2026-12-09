@@ -51,5 +51,9 @@ for scenario in warm cold; do
     parity go --ref "$(ref_or "go/$CORPUS-$scenario" "$OUT/go-$CORPUS-$scenario-$r.json")" --got "$OUT/vtc-$CORPUS-$scenario-$r/steps/*.json" \
       --set "scenario=$scenario" --set tool=vtc --set "rep=$r" || fail=1
   done
+  if [ "$scenario" = warm ]; then
+    profiled "go-$CORPUS-warm" sh -c 'go test -json ./... > /dev/null'
+    profiled "vtc-$CORPUS-warm" shinsoku run warm --ui stream
+  fi
 done
 exit "$fail"

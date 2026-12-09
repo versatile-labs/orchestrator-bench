@@ -22,6 +22,11 @@ on:
         type: choice
         options: ["off", "on"]
         default: "off"
+      profile:
+        description: on adds one unmeasured run per warm case with vtc's CPU profile, its trace and every process it starts (strace), uploaded with the local job
+        type: choice
+        options: ["off", "on"]
+        default: "off"
   schedule:
     - cron: "17 6 * * 1"
 
@@ -38,6 +43,7 @@ env:
   REPS: ${{ inputs.reps || '3' }}
   BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+  PROFILE: ${{ inputs.profile || 'off' }}
   DEPS_CACHE: ${{ inputs.deps_cache || 'off' }}
 
 jobs:

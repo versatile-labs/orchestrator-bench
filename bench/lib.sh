@@ -91,6 +91,34 @@ parity() {
   "$ROOT/bin/parity" "$@" --record "$RAW" --set "suite=$SUITE" --set "corpus=$CORPUS"
 }
 
+profiling() {
+  [ "${PROFILE:-off}" = on ]
+}
+
+# profiled <name> <command...>: with PROFILE=on, runs the command once more, unmeasured, and keeps in
+# $OUT/profile/<name>/ vtc's CPU and allocation profiles (VTC_PPROF), its trace (VTC_TRACE; a build without it
+# ignores the variable), every process it started (strace) and their summary, which also goes to the job summary.
+profiled() {
+  local name="$1" dir="$OUT/profile/$1"
+  shift
+  profiling || return 0
+  mkdir -p "$dir/pprof"
+  VTC_PPROF="$dir/pprof" VTC_TRACE="$dir/trace.jsonl" strace -f -q -ttt -s 256 --seccomp-bpf -e trace=execve -e signal=none \
+    -o "$dir/strace.txt" "$@" > "$dir/stdout.txt" 2> "$dir/stderr.txt" || true
+  "$ROOT/bin/spawns" "$dir/strace.txt" > "$dir/spawns.txt" || true
+  local p
+  for p in "$dir"/pprof/cpu-*.pprof; do
+    [ -s "$p" ] && go tool pprof -top -nodecount=30 "$p" > "${p%.pprof}.top.txt" 2> /dev/null || true
+  done
+  {
+    echo "#### profile $name"
+    echo
+    echo '```'
+    cat "$dir/spawns.txt"
+    echo '```'
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
 rotate() {
   local r="$1"
   shift

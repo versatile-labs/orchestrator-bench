@@ -46,6 +46,14 @@ ref_or() {
   fi
 }
 
+# vxtest_on <dir>: puts the vxtest that bin/build-vxtest built on PATH, with <dir> as the user cache; nothing without one.
+vxtest_on() {
+  if [ -x "$TOOLS/vxtest/vxtest" ]; then
+    mkdir -p "$1"
+    export PATH="$TOOLS/vxtest:$PATH" XDG_CACHE_HOME="$1"
+  fi
+}
+
 calibrate() {
   if [ -x "$TOOLS/calibrate" ]; then
     "$ROOT/bin/measure" --out "$RAW" --set kind=calibration --set "suite=$SUITE" --set "corpus=$CORPUS" \
@@ -58,6 +66,7 @@ record_env() {
     --arg job "$(basename "$RAW" .jsonl)" --arg suite "$SUITE" --arg corpus "$CORPUS"
     --arg runner_image "${ImageOS:-unknown}/${ImageVersion:-unknown}"
     --arg vtc_sha "$(cat "$TOOLS/vtc.sha" 2> /dev/null || echo unknown)" --arg vtc_ref "${VTC_REF:-}"
+    --arg vxtest_sha "$(cat "$TOOLS/vxtest.sha" 2> /dev/null || echo none)"
     --arg bench_commit "${GITHUB_SHA:-local}" --arg run_id "${GITHUB_RUN_ID:-local}"
   )
   local kv

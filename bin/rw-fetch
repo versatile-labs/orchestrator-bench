@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Usage: bin/rw-fetch <corpus> <dest>
+# Puts the real history of a realworld corpus at <dest>: one repository whose objects are the commits listed in
+# corpora/realworld/corpora.env (depth 1 each, blobs fetched on demand), checked out at nothing. bench/rw-lib.sh
+# replays them as a linear chain, so nothing of the product is copied into this repository.
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+corpus="$1" dest="$2"
+prefix="$(awk -v c="$corpus" '$1 == c { print $3 }' "$here/corpora/realworld/corpora.txt")"
+if [ -z "$prefix" ]; then
+  echo "unknown realworld corpus $corpus" >&2
+  exit 2
+fi
+# shellcheck source=/dev/null
+. "$here/corpora/realworld/corpora.env"
+var() {
+  local v="${prefix}_$1"
+  printf '%s' "${!v}"
+}
+rm -rf "$dest"
+git init -q "$dest"
+git -C "$dest" remote add origin "$(var REPO)"
+git -C "$dest" config remote.origin.promisor true
+git -C "$dest" config remote.origin.partialclonefilter blob:none
+git -C "$dest" config advice.detachedHead false
+if [ -n "$(var SPARSE)" ]; then
+  git -C "$dest" sparse-checkout init --cone
+  git -C "$dest" sparse-checkout set "$(var SPARSE)"
+fi
+seen=" "
+for key in P E1 E2 E3 TIP10 PRB PRH SW; do
+  sha="$(var "$key")"
+  case "$seen" in *" $sha "*) continue ;; esac
+  seen="$seen$sha "
+  git -C "$dest" fetch -q --depth 1 --filter=blob:none origin "$sha"
+done
+printf 'shinsoku.yml\nshinsoku.json\n.shinsoku/\n.bench-*\n' >> "$dest/.git/info/exclude"
+var P
+echo

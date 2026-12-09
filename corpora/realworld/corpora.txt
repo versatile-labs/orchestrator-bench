@@ -1,0 +1,6 @@
+# corpus suite prefix
+hugo go HUGO
+prometheus go PROMETHEUS
+medusa jest MEDUSA
+mattermost-redux jest MATTERMOST
+lexical playwright LEXICAL

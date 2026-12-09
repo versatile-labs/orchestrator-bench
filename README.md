@@ -34,6 +34,79 @@ project re-runs. Nx runs Playwright projects one at a time, since each starts th
 The orchestrators are installed and run as their own documentation describes; no code of theirs is
 copied here. Only the orchestrators' public commands are used.
 
+## Real-product corpora (`realworld.yml`)
+
+The corpora above are small or generated. These are real products of a few hundred test files or packages. They are
+only run (never copied here: each is fetched at a pinned revision, `corpora/realworld/corpora.env`) and replayed
+through their own history, the way a developer meets them: edit and rerun, pull, a pull request, a branch switch.
+
+| Corpus | Suite | Product (owner) | Licence | Pinned base | Size | Why this one |
+|---|---|---|---|---|---|---|
+| `hugo` | Go | [Hugo](https://github.com/gohugoio/hugo) (the Hugo authors) | Apache-2.0 | `35997588c0f0` | 149 packages with tests (394 `_test.go` files) | Its CI runs `go test` headless on ubuntu with no service; a linear history of small changes; `CI` is unset for it, because with `CI` set its tests demand pandoc, asciidoctor and dart-sass |
+| `prometheus` | Go | [Prometheus](https://github.com/prometheus/prometheus) (the Prometheus authors, CNCF) | Apache-2.0 | `b2a602494b65` | 94 packages with tests (301 files), several heavy (`tsdb`, `promql`) | A real company-shaped Go service whose CI runs the Go tests headless and offline; its merged pull requests are real merge and squash changes |
+| `medusa` | Jest, and `turbo --affected` | [Medusa](https://github.com/medusajs/medusa) (MedusaJS) | MIT, except its Enterprise Edition files | `64532b8845c3` | about 1,200 unit test files over about 60 workspace packages (`yarn test` is `turbo run test`; the root `jest.config.js` lists every package as a Jest project) | A real Yarn and Turborepo commerce monorepo; its CI shards the unit tests four ways on ubuntu, after one `yarn build` shared between jobs; the integration tests (database) are not run |
+| `mattermost-redux` | Jest | [Mattermost](https://github.com/mattermost/mattermost) `webapp/channels`, the `jest.config.mattermost-redux.js` project (Mattermost) | Apache-2.0 (`webapp`) | `cdd96ece41a2` | 101 test files | A real product's web app and the one project its own CI runs as a separate job (`test (mattermost-redux)`, `npm run test-ci`), so it is known to run headless; only `webapp/` is checked out |
+| `lexical` | Playwright | [Lexical](https://github.com/facebook/lexical) playground (Meta) | MIT | `a58f95e694e6` | 78 spec files, rich-text mode, Chromium | An app that ships its own end-to-end suite and runs it against a local production build of the playground (`pnpm run prepare-ci`, then `playwright test --project=chromium` on port 4000), headless on ubuntu CI, with no backend or database |
+
+Sizes come from the product's tree at the base, not from a run: the first run tells how long each takes.
+
+Not picked, and why: Gitea, Consul and etcd (their tests need databases or multi-module setups the runner would have
+to fake), n8n and the Vercel AI SDK (turbo monorepos, but their tests are Vitest, which vtc does not split, so there
+would be no vtc arm), Strapi (Nx and per-package Jest configurations, no root project list), Backstage (its tests run
+through its own `backstage-cli`, not plain Jest), tldraw (a real Playwright suite, but its CI needs a 32-core runner
+and 20 minutes, so a 4-vCPU runner would not finish a repetition), and Mattermost's whole `channels` project (its CI
+cuts it into four shards).
+
+**vtc against turbo.** vtc has no workspace packages: it cannot run a turbo task graph. The `turbo --affected` arm
+therefore runs on the one real turbo monorepo whose tests are Jest (`medusa`): `yarn turbo run test --affected` with
+the task cache, against `shinsoku jest run --affected` over the same root project list. A second turbo corpus would
+need vtc to split Vitest.
+
+### What is replayed
+
+Each product's history is taken from its own changes, one depth-1 snapshot each (`bin/rw-fetch`), and replayed as
+a linear chain of bench changes that carry the real trees, so `--base`, `--changedSince`, `--only-changed` and
+`--affected` all see a plain parent and child. The configuration vtc reads is ignored by git, so it never appears in a
+change.
+
+| Scenario | The change | Source in the history |
+|---|---|---|
+| `edit-1`, `edit-2`, `edit-3` | Three successive real changes, one rerun after each, the caches carried over | `E1` to `E3` of the corpus |
+| `pull-10` | The next ten changes of the history at once | `TIP10`, the tenth after the base |
+| `pr` | One merged change of 5 to 20 files, from its parent | `PRB` to `PRH` |
+| `switch`, `switch-back` | A change ahead of the base with the same dependencies, then back | `SW` (6 to 25 changes ahead) |
+| `ci-k4-pr` | The `pr` change over four jobs: the plain runner's own selection and split against vtc's plan and shard | `PRB` to `PRH`, with `-f scenarios=devloop+ci-k4` |
+
+Notes on the sources: Hugo and Lexical push straight to the main branch, so their "pull request" is one change;
+Prometheus and Medusa squash or merge, so it is one merged pull request; the Mattermost history is filtered to
+changes that touch `webapp/channels/src/packages/mattermost-redux`, and its tenth change crosses the monthly
+dependency update, so that run reinstalls (outside the measurement). The windows were chosen so that no dependency
+file changes, except that one and Hugo's `go.mod` update inside `pull-10`; a changed dependency file triggers an
+unmeasured reinstall.
+
+### The tools
+
+| Suite | Plain arm | vtc arm |
+|---|---|---|
+| Go | `go test -json ./...`, its test cache restored from the run of the base | `shinsoku run changed --affected --base <parent> --force-selection` |
+| Jest | `npx jest --changedSince=<parent>` (and the whole suite with `-f full=on`) | `shinsoku jest run --affected --base <parent>` |
+| Jest, `medusa` only | `yarn turbo run test --affected` with `TURBO_SCM_BASE=<parent>` and its cache restored | the same vtc arm |
+| Playwright | `npx playwright test --only-changed=<parent>` (and the whole suite with `-f full=on`) | `shinsoku playwright plan --since <parent>`, then `playwright test --cache` |
+
+Every tool starts a series from the caches it saved after one unmeasured full run of the base (Go build and test
+cache, Jest's transform cache, turbo's cache, vtc's result store). Installs, builds (Medusa's `yarn build`, Lexical's
+`prepare-ci` after every move) and the checkout of each step are outside the measurement; only the rerun is measured.
+Wall, CPU and peak memory come from the same cgroup as every other workflow, with at least three repetitions in an
+order that rotates each repetition. A parity DIFF, here "a test the plain runner reported failing that vtc (or turbo)
+did not report failing", is recorded and warned about but does not fail the job unless `-f strict=on`: a real suite
+has flaky tests.
+
+Known limits, stated before the first run: vtc's Playwright selection follows what a spec file imports, so a change to
+the playground's source reaches no spec unless a spec or a test utility changes; the corpus steps therefore include
+spec changes, and both selecting tools may run few or no tests on a source-only step. Medusa's packages are not
+rebuilt after a step (the `dist` of a dependency stays the one built at the base), the same for every tool. There is no
+stored baseline for `realworld`: every run measures every tool.
+
 ## Scenarios
 
 | Scenario | Meaning |
@@ -198,6 +271,16 @@ gh workflow run go-changed.yml -f vtc_ref=my-branch -f corpora='["realistic","co
 gh workflow run playwright.yml
 gh workflow run jest.yml -f tools=all -f reps=5 -f corpora='["realistic","mobx"]'
 ```
+
+```sh
+gh workflow run realworld.yml -f corpora='["hugo","prometheus"]'
+gh workflow run realworld.yml -f corpora='["medusa","mattermost-redux"]'
+gh workflow run realworld.yml -f corpora='["lexical"]'
+gh workflow run realworld.yml -f corpora='["hugo","prometheus","medusa","mattermost-redux","lexical"]' -f scenarios=devloop+ci-k4
+```
+
+`realworld.yml` has its own inputs (`corpora`, `scenarios`, `full`, `strict`, `reps`, `vtc_ref`) and always measures
+every tool.
 
 By default a run measures vtc only, three repetitions, on the `realistic` corpus of each workflow;
 `corpora` adds the others (Go: `cobra`, `echo`, `gen300`; Jest: `mobx`; Playwright: `nsx-basic`).

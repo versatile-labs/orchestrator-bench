@@ -37,6 +37,7 @@ rw_move() {
 rw_move "${EDIT[0]}"
 rw_config
 rw_exports
+rw_probe
 rw_env
 
 # rw_warm <tool>: the previous CI run of the checked-out commit, which fills the tool's caches.

@@ -1,0 +1,153 @@
+name: realworld
+
+on:
+  workflow_dispatch:
+    inputs:
+      reps:
+        description: Measured repetitions per tool (at least 3; the order of the tools rotates every repetition)
+        default: "3"
+      vtc_ref:
+        description: Branch, tag or commit of versatile-sh/vtc
+        default: main
+      corpora:
+        description: JSON list of corpora (hugo, prometheus, medusa, mattermost-redux, lexical)
+        default: '["hugo"]'
+      scenarios:
+        description: devloop replays the history of each corpus on one machine; devloop+ci-k4 adds the merged change over four jobs
+        type: choice
+        options: [devloop, devloop+ci-k4]
+        default: devloop
+      full:
+        description: on also measures the plain full suite on every rerun (Jest and Playwright; slow)
+        type: choice
+        options: ["off", "on"]
+        default: "off"
+      strict:
+        description: on fails the job on a parity DIFF (a real suite has flaky tests, so it is only recorded by default)
+        type: choice
+        options: ["off", "on"]
+        default: "off"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: realworld-${{ github.ref }}-${{ inputs.vtc_ref || 'main' }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: "1.27.3"
+  GOTOOLCHAIN: local
+  REPS: ${{ inputs.reps || '3' }}
+  BENCH_TOOLS: all
+  VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+  RW_FULL: ${{ inputs.full || 'off' }}
+  RW_STRICT: ${{ inputs.strict || 'off' }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    outputs:
+      corpora: ${{ steps.corpora.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - id: corpora
+        env:
+          CORPORA: ${{ inputs.corpora || '["hugo"]' }}
+        run: echo "list=$CORPORA" >> "$GITHUB_OUTPUT"
+      - run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+          (cd tools/calibrate && go build -trimpath -o "$RUNNER_TEMP/tools/calibrate" .)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rw-tools
+          path: ${{ runner.temp }}/tools
+
+  devloop:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.corpus == 'medusa' && '22' || '24' }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rw-tools
+          path: ${{ runner.temp }}/tools
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+      - run: bench/rw-devloop.sh "${{ matrix.corpus }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rw-devloop-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  ci-k4:
+    needs: setup
+    if: ${{ inputs.scenarios == 'devloop+ci-k4' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.corpus == 'medusa' && '22' || '24' }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rw-tools
+          path: ${{ runner.temp }}/tools
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+      - run: bench/rw-ci-k4.sh "${{ matrix.corpus }}" "${{ matrix.shard }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rw-ci-k4-${{ matrix.corpus }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  aggregate:
+    needs: [setup, devloop, ci-k4]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rw-*-*
+          path: ${{ runner.temp }}/out
+          merge-multiple: true
+      - env:
+          CORPORA: ${{ needs.setup.outputs.corpora }}
+        run: bench/rw-aggregate.sh "$CORPORA"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-realworld
+          path: results/realworld.json

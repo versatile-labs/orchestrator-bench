@@ -9,9 +9,8 @@ SCEN=ci-k4-warm-cache
 I="$1"
 RAW="$OUT/raw-playwright-cache-shard-$CORPUS-$I.jsonl"
 P="$WORK/plan/plan-cache-$CORPUS"
-export XDG_CACHE_HOME="$WORK/user-cache"
-rm -rf "$XDG_CACHE_HOME"
-mkdir -p .shinsoku "$XDG_CACHE_HOME"
+rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/shinsoku/results"
+mkdir -p .shinsoku
 cp "$P/vtc-plan.json" .shinsoku/playwright-plan.json
 pw_env
 shinsoku playwright test --shard "$I" --cache --out ".shinsoku/playwright/fill/$I" | tee "$OUT/cache-fill-$CORPUS-$I.txt" || true

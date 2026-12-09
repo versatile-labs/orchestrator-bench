@@ -15,7 +15,7 @@ if ! natives && [ ! -f "$ref" ]; then
 fi
 for f in "$OUT"/cache-fill-"$CORPUS"-*.txt; do
   if ! grep -Eq '^cache +[0-9]+ files? replayed, [1-9][0-9]* files? stored' "$f"; then
-    echo "::error::$(basename "$f"): the unmeasured run stored nothing, so the measured runs cannot replay" >&2
+    echo "::error::$(basename "$f"): the unmeasured run stored nothing, so the measured runs cannot replay: $(grep -h '^shard ' "$f" | head -1)" >&2
     fail=1
   fi
 done

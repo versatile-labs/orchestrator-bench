@@ -16,6 +16,8 @@ same outcome for each test. A run that drops, doubles or changes a test fails it
 | Playwright, one change (`playwright-changed.yml`) | `npx playwright test --only-changed=<base>`, in one job and with `--shard=i/4` | vtc's Playwright split with `plan --since <base>`, and the same other orchestrator over the `--only-changed` list | The same suite in a scratch repository: the base adds `tests/stamp.ts`, imported by two spec files; the change edits it and a third spec file, so it reaches three spec files |
 | Playwright, same commit again (`playwright-cache.yml`) | `npx playwright test`, in one job and with `--shard=i/4` | vtc's Playwright split by whole files, with `test --cache` replaying from a result store the job filled once, and the same plan without the cache | The `playwright-changed` scratch repository at its change commit |
 | Jest (`jest.yml`) | `npx jest` and `npx jest --shard=i/4` | vtc's Jest split, NSXBet's Jest orchestrator (`@nsxbet/jest-orchestrator` 0.2.1, from npm, run through its `discover`, `assign` and `run-shard` commands) | `realistic` (`corpora/jest-realistic`, 60 files), and [mobx](https://github.com/mobxjs/mobx) at a pinned commit (MIT) |
+| Jest, one change (`jest-affected.yml`) | `npx jest`, and `npx jest --shard=i/4` | vtc `jest run --affected --base <base>` with its result store (a build without `--affected` runs the whole suite, labelled `vtc_affected=no`), and NSXBet's Jest orchestrator run per Nx project by `nx affected` with the Nx cache on | The realistic Jest corpus as an Nx workspace of five test projects (`bench/jest-affected-prep.sh`) |
+| Playwright, one change (`playwright-affected.yml`) | `npx playwright test`, and `npx playwright test --shard=i/4` | vtc `playwright plan --since <base>` then `playwright test --cache`, and NSXBet's Playwright orchestrator run per Nx project by `nx affected` with the Nx cache on | The Playwright corpus as an Nx workspace of five spec projects (`bench/pw-affected-prep.sh`) |
 
 ### The `realistic` corpora
 
@@ -23,6 +25,11 @@ Each test lasts 20 ms, 100 ms, 1 s or 2 s, drawn from a seeded, skewed mix: most
 unit-like (70 % at 20 ms, 27 % at 100 ms, 3 % at 1 s), and 15 % are slow (20 / 30 / 35 / 15 %). Half of
 each duration is CPU work (SHA-256 in a loop) and half is sleep, so the corpora neither hide nor
 exaggerate the cost of parallel CPU use. The same mix drives the Go, Jest and Playwright corpora.
+
+NSXBet's orchestrators have no affected mode of their own. In `jest-affected` and `playwright-affected` each Nx
+project's `test`, `nsx-plan` and `nsx-shard` targets run them (`bench/nsx-jest-target.sh`, `bench/nsx-pw-target.sh`),
+and `nx affected` (Nx `NX_VERSION`, exact, installed in the job) picks the projects a change reaches: the whole
+project re-runs. Nx runs Playwright projects one at a time, since each starts the app on the same port.
 
 The orchestrators are installed and run as their own documentation describes; no code of theirs is
 copied here. Only the orchestrators' public commands are used.
@@ -40,6 +47,8 @@ copied here. Only the orchestrators' public commands are used.
 | `ci-k4-warm-cache` (Playwright) | Four CI jobs on a commit that already passed: each shard job runs vtc once with `--cache` to fill a store private to the job, then every measured `--cache` run replays from it. Parity holds the merged reports against the whole suite in one job; the summary lists how many files each run replayed |
 | `ci-k4-changed` (Playwright) | Four CI jobs after one change: one unmeasured run of the base records the timings, then each tool plans and runs only the tests the change reaches. `--only-changed` in one job is the parity reference, and the plan job fails if it does not reach exactly the three spec files the change touches |
 | `*-injected-failure` (Go) | One extra change that adds a failing test; every failure `go test` reports must also fail under vtc |
+| `changed-cold`, `changed-warm` (Jest, Playwright) | One change since the base, in one job: the plain runner over the whole suite, NSXBet's orchestrator through `nx affected -t test`, and vtc's affected run with its result store. The change edits a source file three test files import, in two projects; `-fixture` edits a fixture two test files of one project import; `-injected-failure` adds a failing test file. `changed-cold` starts from a fresh runner; `changed-warm` restores vtc's result store, the Nx cache and (Jest) the transform cache from each tool's run of the base. Every failure of the plain runner must also fail under the other tools; the job fails unless vtc runs exactly the test files the change reaches and `nx affected` selects exactly those projects |
+| `ci-k4-changed` (Jest, Playwright) | The same changes over four CI jobs, every cache restored from the base: the plain runner's own `--shard=i/4`, vtc's affected plan and shards with `--cache`, and NSXBet's per-project plans and shards through `nx affected -t nsx-plan` and `-t nsx-shard`. The same checks over the union of the shards |
 | `cold`, `warm` (Jest) | The whole suite in one job, `npx jest` against `shinsoku jest run`; `cold` adds `--no-cache` |
 | Playwright `playwright (1 job)` | The whole suite in one job with plain `npx playwright test`; it is the reference of the parity checks |
 

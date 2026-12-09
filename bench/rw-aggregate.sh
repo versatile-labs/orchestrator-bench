@@ -35,13 +35,33 @@ for CORPUS in "${corpora[@]}"; do
     if [ ! -e "${got[0]}" ]; then
       got=(/dev/null)
     fi
-    parity "$kind" --failing-only --ref "${ref[@]}" --got "${got[@]}" \
-      --set scenario=ci-k4-pr --set tool=vtc --set "rep=$r" || {
+    status=0
+    out="$(parity "$kind" --failing-only --ref "${ref[@]}" --got "${got[@]}" \
+      --set scenario=ci-k4-pr --set tool=vtc --set "rep=$r" 2>&1)" || status=$?
+    printf '%s\n' "$out"
+    nums="$(sed -n -E 's/.* ([0-9]+) reference runs, ([0-9]+) orchestrated.*/\1 \2/p' <<< "$out" | head -n 1)"
+    if [ -n "$nums" ]; then
+      read -r refn gotn <<< "$nums"
+      jq -cn --arg scenario ci-k4-pr --arg tool vtc --arg rep "$r" --arg corpus "$CORPUS" --argjson plain "$refn" --argjson got "$gotn" \
+        '{kind: "tests", scenario: $scenario, tool: $tool, rep: $rep, corpus: $corpus, plain_runs: $plain, tool_runs: $got}' >> "$RAW"
+    fi
+    if [ "$status" -ne 0 ]; then
       echo "::warning::parity DIFF in $CORPUS ci-k4-pr rep $r"
       if [ "${RW_STRICT:-off}" = on ]; then fail=1; fi
-    }
+    fi
   done
 done
 "$ROOT/bin/summarize" --suite realworld --out "$ROOT/results/realworld.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" \
   --tools "go test,jest --changedSince,turbo --affected,playwright --only-changed,jest (full),playwright (full),vtc" "$OUT"/raw-realworld-*.jsonl || fail=1
+{
+  echo "### Test runs per step (median over repetitions)"
+  echo
+  echo "What the plain runner's reference held, and what the tool ran, in each step: a step where both are 0 selected nothing."
+  echo
+  echo "| Corpus | Scenario | Tool | Plain runs | Tool runs |"
+  echo "|---|---|---|---:|---:|"
+  cat "$OUT"/raw-realworld-*.jsonl | jq -s -r '[.[] | select(.kind == "tests")] | group_by([.corpus, .scenario, .tool]) | .[]
+    | (map(.plain_runs) | sort) as $p | (map(.tool_runs) | sort) as $t
+    | "| \(.[0].corpus) | \(.[0].scenario) | \(.[0].tool) | \($p[($p | length) / 2 | floor]) | \($t[($t | length) / 2 | floor]) |"'
+} >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 exit "$fail"

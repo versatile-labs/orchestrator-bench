@@ -49,6 +49,9 @@ REFS = {
         (r"^jest-(?P<c>[^-]+)-(?P<s>warm|cold)-1\.json$", "jest", "{c}-{s}", False),
         (r"^jest-reference-(?P<c>[^-]+)\.json$", "jest", "{c}-ci-k4", False),
     ],
+    "jest-affected": [
+        (r"^jaff-jest-(?P<c>[^-]+)-(?P<s>.+)-1\.json$", "jest", "{c}-{s}", True),
+    ],
     "playwright": [
         (r"^full-(?P<c>.+)-1\.json$", "playwright", "{c}", False),
     ],

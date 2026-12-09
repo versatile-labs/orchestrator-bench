@@ -23,7 +23,7 @@ jobs:
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           "$(go env GOPATH)/bin/actionlint"
       - name: shellcheck
-        run: shellcheck -x bin/build-vtc bin/gen-tarball bin/corpus bench/*.sh
+        run: shellcheck -x bin/build-vtc bin/gen-tarball bin/corpus bin/rw-fetch bench/*.sh
       - name: python
         run: python3 -c 'import ast, sys; [ast.parse(open(p).read(), p) for p in sys.argv[1:]]' bin/measure bin/parity bin/summarize bin/balance bin/baseline bin/spawns
       - name: gofmt

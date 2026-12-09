@@ -62,14 +62,19 @@ tool_label() {
   esac
 }
 
-# rw_chain <name> <sha>...: replays the trees of the commits as a linear chain of bench commits in $R and leaves
-# their ids in CH (CH[0] is the root). The configuration files are ignored by git, so a change never contains them.
+# rw_chain <name> <sha>...: replays the trees of the commits (of their SUBTREE folder, when the corpus has one) as a
+# linear chain of bench commits in $R and leaves their ids in CH (CH[0] is the root). The configuration files are
+# ignored by git, so a change never contains them.
 rw_chain() {
   local name="$1" prev="" id tree s
   shift
   CH=()
   for s in "$@"; do
-    tree="$(git -C "$R" rev-parse "$s^{tree}")"
+    if [ -n "$(rw_var SUBTREE)" ]; then
+      tree="$(git -C "$R" rev-parse "$s:$(rw_var SUBTREE)")"
+    else
+      tree="$(git -C "$R" rev-parse "$s^{tree}")"
+    fi
     if [ -z "$prev" ]; then
       id="$(git -C "$R" commit-tree "$tree" -m "replay $name root $s")"
     else
@@ -99,8 +104,8 @@ rw_install() {
     medusa)
       (cd "$C" && corepack enable && yarn install --immutable && yarn build)
       ;;
-    mattermost-redux)
-      (cd "$R/webapp" && npm ci --no-audit --no-fund)
+    mattermost)
+      (cd "$R" && npm ci --no-audit --no-fund)
       ;;
     lexical)
       (cd "$C" && corepack enable && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium)
@@ -137,7 +142,7 @@ rw_env() {
 rw_exports() {
   case "$RW_CORPUS" in
     hugo) unset CI ;;
-    mattermost-redux) export TZ=Etc/UTC LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 NODE_OPTIONS=--max_old_space_size=5120 ;;
+    mattermost) export TZ=Etc/UTC LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 NODE_OPTIONS=--max_old_space_size=5120 ;;
     lexical) export CI=true E2E_PORT=4000 E2E_BROWSER=chromium ;;
   esac
 }
@@ -154,7 +159,7 @@ rw_config() {
 
 jest_config_args() {
   case "$RW_CORPUS" in
-    mattermost-redux) echo "-c jest.config.mattermost-redux.js" ;;
+    medusa) echo "--testPathPatterns=src --testPathIgnorePatterns=/integration-tests/" ;;
   esac
 }
 
@@ -269,25 +274,65 @@ rw_parity_fail() {
   fi
 }
 
-# rw_parity <scenario> <rep> <out prefix>: every failure of the plain reference must also fail under vtc (and turbo).
+# rw_check <kind> <scenario> <tool label> <rep> <plain files> <tool files>: every failure of the plain reference must
+# also fail under the tool; also records how many test runs each side holds, so a run that selected nothing shows.
+rw_check() {
+  local kind="$1" sc="$2" label="$3" rep="$4" out status=0 nums refn gotn
+  out="$(parity "$kind" --root "$C" --failing-only --ref "$5" --got "$6" \
+    --set "scenario=$sc" --set "tool=$label" --set "rep=$rep" 2>&1)" || status=$?
+  printf '%s\n' "$out"
+  nums="$(sed -n -E 's/.* ([0-9]+) reference runs, ([0-9]+) orchestrated.*/\1 \2/p' <<< "$out" | head -n 1)"
+  if [ -n "$nums" ]; then
+    read -r refn gotn <<< "$nums"
+    jq -cn --arg scenario "$sc" --arg tool "$label" --arg rep "$rep" --arg corpus "$CORPUS" --argjson plain "$refn" --argjson got "$gotn" \
+      '{kind: "tests", scenario: $scenario, tool: $tool, rep: $rep, corpus: $corpus, plain_runs: $plain, tool_runs: $got}' >> "$RAW"
+  fi
+  if [ "$status" -ne 0 ]; then
+    rw_parity_fail
+  fi
+}
+
+# rw_parity <scenario> <rep> <out prefix>: the dev-loop checks of one scenario.
 rw_parity() {
   local scenario="$1" rep="$2" pre="$3"
   case "$RW_SUITE" in
     go)
-      parity go --failing-only --ref "$pre-go.json" --got "$pre-vtc.vtc/steps/*.json" \
-        --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" || rw_parity_fail
+      rw_check go "$scenario" vtc "$rep" "$pre-go.json" "$pre-vtc.vtc/steps/*.json"
       ;;
     jest)
-      parity jest --root "$C" --failing-only --ref "$pre-jest-changed.json" --got "$pre-vtc.vtc/*/report-*.json" \
-        --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" || rw_parity_fail
+      rw_check jest "$scenario" vtc "$rep" "$pre-jest-changed.json" "$pre-vtc.vtc/*/report-*.json"
       if [ "$RW_CORPUS" = medusa ]; then
-        parity jest --root "$C" --failing-only --ref "$pre-jest-changed.json" --got "$pre-turbo-affected.turbo/*.json" \
-          --set "scenario=$scenario" --set "tool=turbo --affected" --set "rep=$rep" || rw_parity_fail
+        rw_check jest "$scenario" "turbo --affected" "$rep" "$pre-jest-changed.json" "$pre-turbo-affected.turbo/*.json"
       fi
       ;;
     playwright)
-      parity playwright --failing-only --ref "$pre-pw-changed.json" --got "$pre-vtc.vtc.json" \
-        --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" || rw_parity_fail
+      rw_check playwright "$scenario" vtc "$rep" "$pre-pw-changed.json" "$pre-vtc.vtc.json"
       ;;
   esac
+}
+
+# rw_probe: stops the job when this vtc build lacks a flag a scenario relies on, so a usage error never shows up as a
+# fast run.
+rw_probe() {
+  local miss=() help
+  case "$RW_SUITE" in
+    go)
+      help="$(shinsoku run --help 2>&1 || true)"
+      grep -q -- --affected <<< "$help" || miss+=("run --affected")
+      help="$(shinsoku plan --help 2>&1 || true)"
+      grep -q -- --affected <<< "$help" || miss+=("plan --affected")
+      ;;
+    jest)
+      help="$(shinsoku jest run --help 2>&1 || true)"
+      grep -q -- --affected <<< "$help" || miss+=("jest run --affected")
+      ;;
+    playwright)
+      help="$(shinsoku playwright plan --help 2>&1 || true)"
+      grep -q -- --since <<< "$help" || miss+=("playwright plan --since")
+      ;;
+  esac
+  if [ "${#miss[@]}" -gt 0 ]; then
+    echo "::error::this vtc build lacks ${miss[*]}; pass a vtc_ref that has it" >&2
+    exit 1
+  fi
 }

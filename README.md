@@ -44,9 +44,9 @@ through their own history, the way a developer meets them: edit and rerun, pull,
 |---|---|---|---|---|---|---|
 | `hugo` | Go | [Hugo](https://github.com/gohugoio/hugo) (the Hugo authors) | Apache-2.0 | `35997588c0f0` | 149 packages with tests (394 `_test.go` files) | Its CI runs `go test` headless on ubuntu with no service; a linear history of small changes; `CI` is unset for it, because with `CI` set its tests demand pandoc, asciidoctor and dart-sass |
 | `prometheus` | Go | [Prometheus](https://github.com/prometheus/prometheus) (the Prometheus authors, CNCF) | Apache-2.0 | `b2a602494b65` | 94 packages with tests (301 files), several heavy (`tsdb`, `promql`) | A real company-shaped Go service whose CI runs the Go tests headless and offline; its merged pull requests are real merge and squash changes |
-| `medusa` | Jest, and `turbo --affected` | [Medusa](https://github.com/medusajs/medusa) (MedusaJS) | MIT, except its Enterprise Edition files | `64532b8845c3` | about 1,200 unit test files over about 60 workspace packages (`yarn test` is `turbo run test`; the root `jest.config.js` lists every package as a Jest project) | A real Yarn and Turborepo commerce monorepo; its CI shards the unit tests four ways on ubuntu, after one `yarn build` shared between jobs; the integration tests (database) are not run |
-| `mattermost-redux` | Jest | [Mattermost](https://github.com/mattermost/mattermost) `webapp/channels`, the `jest.config.mattermost-redux.js` project (Mattermost) | Apache-2.0 (`webapp`) | `cdd96ece41a2` | 101 test files | A real product's web app and the one project its own CI runs as a separate job (`test (mattermost-redux)`, `npm run test-ci`), so it is known to run headless; only `webapp/` is checked out |
-| `lexical` | Playwright | [Lexical](https://github.com/facebook/lexical) playground (Meta) | MIT | `a58f95e694e6` | 78 spec files, rich-text mode, Chromium | An app that ships its own end-to-end suite and runs it against a local production build of the playground (`pnpm run prepare-ci`, then `playwright test --project=chromium` on port 4000), headless on ubuntu CI, with no backend or database |
+| `medusa` | Jest, and `turbo --affected` | [Medusa](https://github.com/medusajs/medusa) (MedusaJS) | MIT, except its Enterprise Edition files | `64532b8845c3` | 925 unit test files under `packages/*/src` (124 integration test files, which need a database, are excluded with `--testPathIgnorePatterns=/integration-tests/` on every root Jest arm; `yarn test` is `turbo run test`, and the root `jest.config.js` lists every package as a Jest project; turbo `^2.11`) | A real Yarn and Turborepo commerce monorepo; its CI shards the unit tests four ways on ubuntu, after one `yarn build` shared between jobs; the integration tests (database) are not run |
+| `mattermost` | Jest | [Mattermost](https://github.com/mattermost/mattermost) `webapp/channels` (Mattermost) | Apache-2.0 (`webapp`) | `5bb4671a2610` | 1,371 test files (CI cuts the project into four shards, so one whole run is long) | A real product's web app whose own CI runs `npm run test-ci` headless on ubuntu with no service. Only the `webapp/` folder is replayed, so each step is exactly one real change to the web app |
+| `lexical` | Playwright | [Lexical](https://github.com/facebook/lexical) playground (Meta) | MIT | `174953077ac1` | 78 spec files, rich-text mode, Chromium | An app that ships its own end-to-end suite and runs it against a local production build of the playground (`pnpm run prepare-ci`, then `playwright test --project=chromium` on port 4000, with `CI=true`), headless on ubuntu CI, with no backend or database. Its `edit-2`, `pull-10` and `pr` steps touch spec files, so the selection has something to reach |
 
 Sizes come from the product's tree at the base, not from a run: the first run tells how long each takes.
 
@@ -54,8 +54,17 @@ Not picked, and why: Gitea, Consul and etcd (their tests need databases or multi
 to fake), n8n and the Vercel AI SDK (turbo monorepos, but their tests are Vitest, which vtc does not split, so there
 would be no vtc arm), Strapi (Nx and per-package Jest configurations, no root project list), Backstage (its tests run
 through its own `backstage-cli`, not plain Jest), tldraw (a real Playwright suite, but its CI needs a 32-core runner
-and 20 minutes, so a 4-vCPU runner would not finish a repetition), and Mattermost's whole `channels` project (its CI
-cuts it into four shards).
+and 20 minutes, so a 4-vCPU runner would not finish a repetition), and Mattermost's `mattermost-redux` project alone
+(101 files: most steps would reach no test).
+
+**ci-k4-pr.** A plan job per corpus fills vtc's caches with one run of the parent, then measures vtc's plan of the
+change and uploads it with the timings; the four shard jobs take that plan, so the shards cut one plan, fill their own
+caches the same way, and run their share. Go's plain arm runs every fourth package of `go list` with `-count=1`, as
+vtc's gate does, so neither side replays cached results. Jest and Playwright's plain arms use their own selection with
+`--shard`. The Playwright shards (`lexical`) each run one full-suite fill, and Lexical also rebuilds its playground after
+every move: both are untested costs that may reach the 6-hour job limit, so run `lexical` with `devloop` alone first.
+The other orchestrator the Jest and Playwright workflows measure is not in `realworld`: it needs per-project Nx targets
+that these products do not have, and `jest-affected` and `playwright-affected` already cover it on a workspace built for it.
 
 **vtc against turbo.** vtc has no workspace packages: it cannot run a turbo task graph. The `turbo --affected` arm
 therefore runs on the one real turbo monorepo whose tests are Jest (`medusa`): `yarn turbo run test --affected` with
@@ -77,12 +86,15 @@ change.
 | `switch`, `switch-back` | A change ahead of the base with the same dependencies, then back | `SW` (6 to 25 changes ahead) |
 | `ci-k4-pr` | The `pr` change over four jobs: the plain runner's own selection and split against vtc's plan and shard | `PRB` to `PRH`, with `-f scenarios=devloop+ci-k4` |
 
-Notes on the sources: Hugo and Lexical push straight to the main branch, so their "pull request" is one change;
-Prometheus and Medusa squash or merge, so it is one merged pull request; the Mattermost history is filtered to
-changes that touch `webapp/channels/src/packages/mattermost-redux`, and its tenth change crosses the monthly
-dependency update, so that run reinstalls (outside the measurement). The windows were chosen so that no dependency
-file changes, except that one and Hugo's `go.mod` update inside `pull-10`; a changed dependency file triggers an
-unmeasured reinstall.
+Notes on the sources: every step is one real change whose parent is the previous step (`edit-1` to `edit-3`, and the
+`PRB` to `PRH` pair, were checked against the hosting API: the parent of each is the one before). Hugo and Lexical
+push straight to the main branch, so their "pull request" is one change; Prometheus and Medusa squash or merge, so it
+is one merged pull request; Prometheus follows its main line (first parent), so a merged pull request is one step.
+Mattermost is replayed from its `webapp/` folder alone, and its steps are the successive changes that touch that
+folder, so each step is that change's own web-app diff. No step changes a dependency file, except `pull-10` and
+`switch` on Hugo (a `go.mod` update) and Lexical's `switch` (an `examples/` package file): a changed dependency file
+triggers an unmeasured reinstall. Lexical's PR-sized change is older than the base (a 14-file change that edits
+`Hashtags.spec.mjs`), so its parent is built from the lockfile of that older tree.
 
 ### The tools
 
@@ -97,7 +109,10 @@ Every tool starts a series from the caches it saved after one unmeasured full ru
 cache, Jest's transform cache, turbo's cache, vtc's result store). Installs, builds (Medusa's `yarn build`, Lexical's
 `prepare-ci` after every move) and the checkout of each step are outside the measurement; only the rerun is measured.
 Wall, CPU and peak memory come from the same cgroup as every other workflow, with at least three repetitions in an
-order that rotates each repetition. A parity DIFF, here "a test the plain runner reported failing that vtc (or turbo)
+order that rotates each repetition. Before any measurement the job stops if this vtc build lacks a flag a scenario
+uses (`run --affected`, `plan --affected`, `jest run --affected`, `playwright plan --since`), so a usage error cannot
+show up as a fast run; the job summary lists, for every step and tool, how many test runs the plain reference held and
+how many the tool ran, so a step that selected nothing is visible. A parity DIFF, here "a test the plain runner reported failing that vtc (or turbo)
 did not report failing", is recorded and warned about but does not fail the job unless `-f strict=on`: a real suite
 has flaky tests.
 
@@ -274,9 +289,9 @@ gh workflow run jest.yml -f tools=all -f reps=5 -f corpora='["realistic","mobx"]
 
 ```sh
 gh workflow run realworld.yml -f corpora='["hugo","prometheus"]'
-gh workflow run realworld.yml -f corpora='["medusa","mattermost-redux"]'
+gh workflow run realworld.yml -f corpora='["medusa","mattermost"]'
 gh workflow run realworld.yml -f corpora='["lexical"]'
-gh workflow run realworld.yml -f corpora='["hugo","prometheus","medusa","mattermost-redux","lexical"]' -f scenarios=devloop+ci-k4
+gh workflow run realworld.yml -f corpora='["hugo","prometheus","medusa","mattermost","lexical"]' -f scenarios=devloop+ci-k4
 ```
 
 `realworld.yml` has its own inputs (`corpora`, `scenarios`, `full`, `strict`, `reps`, `vtc_ref`) and always measures

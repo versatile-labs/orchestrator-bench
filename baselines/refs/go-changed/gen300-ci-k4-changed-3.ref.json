@@ -1,0 +1,12 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chgk-go-gen300-3-0.json",
+"chgk-go-gen300-3-1.json",
+"chgk-go-gen300-3-2.json",
+"chgk-go-gen300-3-3.json"
+],
+"tests": {},
+"units": 2085
+}

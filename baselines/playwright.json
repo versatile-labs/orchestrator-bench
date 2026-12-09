@@ -1,0 +1,238 @@
+{
+  "rows": [
+    {
+      "bench_commits": [
+        "3cf8e64eae09b0ec4580952b6362ae7d5ba8f964"
+      ],
+      "calibration_s": null,
+      "corpus": "realistic",
+      "corpus_commit": [
+        "3cf8e64eae09b0ec4580952b6362ae7d5ba8f964"
+      ],
+      "cpu_s": 46.792,
+      "env": {
+        "node": "v24.22.3",
+        "peer": "2.0.1",
+        "playwright": "1.65.2",
+        "runner_image": "ubuntu24/20261129.29.1"
+      },
+      "failed_reps": 0,
+      "n": 5,
+      "plan_wall_s": 0.969,
+      "reps": [
+        {
+          "cpu_s": 47.132,
+          "rss_mb": 1870.3,
+          "wall_s": 13.938
+        },
+        {
+          "cpu_s": 46.744,
+          "rss_mb": 1852.2,
+          "wall_s": 13.858
+        },
+        {
+          "cpu_s": 46.792,
+          "rss_mb": 1853.4,
+          "wall_s": 13.899
+        },
+        {
+          "cpu_s": 46.89,
+          "rss_mb": 1854.6,
+          "wall_s": 13.902
+        },
+        {
+          "cpu_s": 46.486,
+          "rss_mb": 1860.8,
+          "wall_s": 13.83
+        }
+      ],
+      "rss_mb": 1854.6,
+      "run_ids": [
+        "48152269199"
+      ],
+      "scenario": "ci-k4",
+      "slowest_shard_wall_s": 12.929,
+      "tool": "nsx",
+      "wall_s": 13.899
+    },
+    {
+      "bench_commits": [
+        "3cf8e64eae09b0ec4580952b6362ae7d5ba8f964"
+      ],
+      "calibration_s": null,
+      "corpus": "realistic",
+      "corpus_commit": [
+        "3cf8e64eae09b0ec4580952b6362ae7d5ba8f964"
+      ],
+      "cpu_s": 38.52,
+      "env": {
+        "node": "v24.22.3",
+        "peer": "2.0.1",
+        "playwright": "1.65.2",
+        "runner_image": "ubuntu24/20261129.29.1"
+      },
+      "failed_reps": 0,
+      "n": 5,
+      "plan_wall_s": 0.0,
+      "reps": [
+        {
+          "cpu_s": 39.197,
+          "rss_mb": 1904.1,
+          "wall_s": 38.084
+        },
+        {
+          "cpu_s": 38.52,
+          "rss_mb": 1884.2,
+          "wall_s": 37.528
+        },
+        {
+          "cpu_s": 38.4,
+          "rss_mb": 1887.5,
+          "wall_s": 37.641
+        },
+        {
+          "cpu_s": 38.337,
+          "rss_mb": 1885.0,
+          "wall_s": 37.529
+        },
+        {
+          "cpu_s": 38.669,
+          "rss_mb": 1880.7,
+          "wall_s": 37.604
+        }
+      ],
+      "rss_mb": 1885.0,
+      "run_ids": [
+        "48152269199"
+      ],
+      "scenario": "ci-k4",
+      "slowest_shard_wall_s": 37.604,
+      "tool": "playwright (1 job)",
+      "wall_s": 37.604
+    },
+    {
+      "bench_commits": [
+        "3cf8e64eae09b0ec4580952b6362ae7d5ba8f964"
+      ],
+      "calibration_s": null,
+      "corpus": "realistic",
+      "corpus_commit": [
+        "3cf8e64eae09b0ec4580952b6362ae7d5ba8f964"
+      ],
+      "cpu_s": 42.75,
+      "env": {
+        "node": "v24.22.3",
+        "peer": "2.0.1",
+        "playwright": "1.65.2",
+        "runner_image": "ubuntu24/20261129.29.1"
+      },
+      "failed_reps": 0,
+      "n": 5,
+      "plan_wall_s": 0.0,
+      "reps": [
+        {
+          "cpu_s": 43.212,
+          "rss_mb": 1861.0,
+          "wall_s": 25.365
+        },
+        {
+          "cpu_s": 42.632,
+          "rss_mb": 1846.9,
+          "wall_s": 25.082
+        },
+        {
+          "cpu_s": 42.595,
+          "rss_mb": 1850.3,
+          "wall_s": 25.117
+        },
+        {
+          "cpu_s": 42.798,
+          "rss_mb": 1849.5,
+          "wall_s": 25.265
+        },
+        {
+          "cpu_s": 42.75,
+          "rss_mb": 1847.7,
+          "wall_s": 25.184
+        }
+      ],
+      "rss_mb": 1849.5,
+      "run_ids": [
+        "48152269199"
+      ],
+      "scenario": "ci-k4",
+      "slowest_shard_wall_s": 25.184,
+      "tool": "playwright --shard",
+      "wall_s": 25.184
+    },
+    {
+      "bench_commits": [
+        "3cf8e64eae09b0ec4580952b6362ae7d5ba8f964"
+      ],
+      "calibration_s": null,
+      "corpus": "realistic",
+      "corpus_commit": [
+        "3cf8e64eae09b0ec4580952b6362ae7d5ba8f964"
+      ],
+      "cpu_s": 47.1,
+      "env": {
+        "node": "v24.22.3",
+        "peer": "2.0.1",
+        "playwright": "1.65.2",
+        "runner_image": "ubuntu24/20261129.29.1",
+        "vtc_ref": "turbo/203-both-2",
+        "vtc_sha": "a388a661bcb9dc849f2c3b90a4c75177ab510269"
+      },
+      "failed_reps": 0,
+      "n": 5,
+      "plan_wall_s": 0.841,
+      "reps": [
+        {
+          "cpu_s": 48.935,
+          "rss_mb": 1878.0,
+          "wall_s": 13.489
+        },
+        {
+          "cpu_s": 46.904,
+          "rss_mb": 1873.1,
+          "wall_s": 12.456
+        },
+        {
+          "cpu_s": 47.1,
+          "rss_mb": 1867.6,
+          "wall_s": 12.391
+        },
+        {
+          "cpu_s": 47.635,
+          "rss_mb": 1866.4,
+          "wall_s": 12.52
+        },
+        {
+          "cpu_s": 46.045,
+          "rss_mb": 1869.1,
+          "wall_s": 12.517
+        }
+      ],
+      "rss_mb": 1869.1,
+      "run_ids": [
+        "48152269199"
+      ],
+      "scenario": "ci-k4",
+      "slowest_shard_wall_s": 11.679,
+      "tool": "vtc",
+      "wall_s": 12.517
+    }
+  ],
+  "run_ids": [
+    "48152269199"
+  ],
+  "stale_keys": [
+    "runner_image",
+    "go",
+    "node",
+    "jest",
+    "playwright",
+    "peer"
+  ],
+  "workflow": "playwright"
+}

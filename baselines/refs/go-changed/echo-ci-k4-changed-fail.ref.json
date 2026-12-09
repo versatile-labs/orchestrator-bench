@@ -1,0 +1,19 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chgk-go-echo-fail-0.json",
+"chgk-go-echo-fail-1.json",
+"chgk-go-echo-fail-2.json",
+"chgk-go-echo-fail-3.json"
+],
+"tests": {
+"github.com/labstack/echo/v5/middleware": [
+"fail"
+],
+"github.com/labstack/echo/v5/middleware TestBenchInjectedFailure": [
+"fail"
+]
+},
+"units": 3610
+}

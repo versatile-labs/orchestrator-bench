@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tasks</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; }
+      li.done span { text-decoration: line-through; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>Tasks</h1>
+    <label for="new">New task</label>
+    <input id="new" autocomplete="off" />
+    <nav aria-label="Filters">
+      <button data-filter="all" aria-pressed="true">All</button>
+      <button data-filter="open" aria-pressed="false">Open</button>
+      <button data-filter="done" aria-pressed="false">Done</button>
+    </nav>
+    <p id="count">0 open</p>
+    <ul id="list"></ul>
+    <label for="search">Search</label>
+    <input id="search" type="search" autocomplete="off" />
+    <button id="save">Save</button>
+    <p id="status" role="status">idle</p>
+    <script>
+      const delay = Number(new URLSearchParams(location.search).get("delay") ?? 0);
+      const items = [];
+      let filter = "all";
+      const list = document.getElementById("list");
+      const render = () => {
+        const query = document.getElementById("search").value.toLowerCase();
+        list.replaceChildren();
+        for (const item of items) {
+          const visible =
+            (filter === "all" || (filter === "done") === item.done) && item.text.toLowerCase().includes(query);
+          const li = document.createElement("li");
+          li.className = (item.done ? "done" : "") + (visible ? "" : " hidden");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.checked = item.done;
+          box.setAttribute("aria-label", "toggle " + item.text);
+          box.addEventListener("change", () => {
+            item.done = box.checked;
+            render();
+          });
+          const span = document.createElement("span");
+          span.textContent = item.text;
+          li.append(box, span);
+          list.append(li);
+        }
+        document.getElementById("count").textContent = items.filter((i) => !i.done).length + " open";
+      };
+      document.getElementById("new").addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || !event.target.value.trim()) return;
+        items.push({ text: event.target.value.trim(), done: false });
+        event.target.value = "";
+        render();
+      });
+      document.getElementById("search").addEventListener("input", render);
+      for (const button of document.querySelectorAll("[data-filter]")) {
+        button.addEventListener("click", () => {
+          filter = button.dataset.filter;
+          for (const b of document.querySelectorAll("[data-filter]")) b.setAttribute("aria-pressed", String(b === button));
+          render();
+        });
+      }
+      document.getElementById("save").addEventListener("click", () => {
+        const status = document.getElementById("status");
+        status.textContent = "saving";
+        setTimeout(() => {
+          status.textContent = "saved " + items.length;
+        }, delay);
+      });
+    </script>
+  </body>
+</html>

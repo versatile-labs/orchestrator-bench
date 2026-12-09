@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Aggregate the raw measurement lines of a suite into results/<suite>.json and a Markdown table.
+
+Usage: summarize --suite NAME --out results/NAME.json [--markdown FILE] [--commit SHA] RAW.jsonl...
+
+A raw line carries tool, scenario, corpus, rep and phase (plan or run), and shard for
+sharded runs; lines of another kind (calibration, env) are read by bin/baseline only. One repetition of a sharded tool costs the slowest plan plus the slowest
+shard in wall time, and the sum of every job in CPU time; its memory is the largest job.
+The result of a tool in a scenario is the median over its repetitions.
+"""
+
+import argparse
+import json
+import os
+import statistics
+from collections import defaultdict
+
+ROWS = [("Relógio", "wall_s", "s"), ("CPU", "cpu_s", "s"), ("RAM", "rss_mb", "MB")]
+
+
+def load(paths):
+    measures, parity, balance = [], [], []
+    for path in paths:
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line)
+                kind = rec.get("kind")
+                if kind is None:
+                    measures.append(rec)
+                elif kind in ("parity", "balance"):
+                    {"parity": parity, "balance": balance}[kind].append(rec)
+    return measures, parity, balance
+
+
+def per_rep(records):
+    phases = defaultdict(list)
+    for rec in records:
+        phases[rec.get("phase", "run")].append(rec)
+    wall = sum(max(r["wall_s"] for r in recs) for recs in phases.values())
+    cpu = sum(r["cpu_s"] for r in records)
+    rss = max(r["rss_mb"] for r in records)
+    pss = max(r.get("pss_mb", 0) for r in records)
+    failed = any(r.get("exit", 0) != 0 for r in records)
+    shard_wall = max((r["wall_s"] for r in phases.get("run", [])), default=0.0)
+    plan_wall = max((r["wall_s"] for r in phases.get("plan", [])), default=0.0)
+    return {"wall_s": wall, "shard_wall_s": shard_wall, "plan_wall_s": plan_wall, "cpu_s": cpu, "rss_mb": rss, "pss_mb": pss, "failed": failed, "jobs": len(records)}
+
+
+def parity_of(verdicts):
+    if not verdicts:
+        return "reference"
+    n = len(verdicts)
+    if "DIFF" in verdicts:
+        return f"DIFF {verdicts.count('DIFF')}/{n}"
+    if "CHANGED" in verdicts:
+        return f"CHANGED {verdicts.count('CHANGED')}/{n}"
+    return f"SAME {n}/{n}"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--suite", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--markdown")
+    parser.add_argument("--commit", default=os.environ.get("GITHUB_SHA", ""))
+    parser.add_argument("--tools", default="", help="column order, comma separated")
+    parser.add_argument("--first", default="", help="corpus whose tables come first")
+    parser.add_argument("raw", nargs="+")
+    args = parser.parse_args()
+
+    measures, parity, balance = load(args.raw)
+    groups = defaultdict(lambda: defaultdict(list))
+    for rec in measures:
+        key = (rec.get("corpus", ""), rec.get("scenario", ""), rec.get("tool", ""))
+        groups[key][rec.get("rep", "0")].append(rec)
+
+    verdicts = defaultdict(list)
+    for rec in parity:
+        verdicts[(rec.get("corpus", ""), rec.get("scenario", ""), rec.get("tool", ""))].append(rec["verdict"])
+
+    ratios = defaultdict(list)
+    for rec in balance:
+        if rec.get("ratio") is not None:
+            ratios[(rec.get("corpus", ""), rec.get("scenario", ""), rec.get("tool", ""))].append(rec)
+
+    run_id = os.environ.get("GITHUB_RUN_ID", "local")
+    results = []
+    for (corpus, scenario, tool), reps in sorted(groups.items()):
+        values = [per_rep(recs) for _, recs in sorted(reps.items())]
+        row = {
+            "suite": args.suite,
+            "tool": tool,
+            "scenario": scenario,
+            "corpus": corpus,
+            "n": len(values),
+            "wall_s": round(statistics.median(v["wall_s"] for v in values), 3),
+            "cpu_s": round(statistics.median(v["cpu_s"] for v in values), 3),
+            "slowest_shard_wall_s": round(statistics.median(v["shard_wall_s"] for v in values), 3),
+            "plan_wall_s": round(statistics.median(v["plan_wall_s"] for v in values), 3),
+            "balance_ratio": round(statistics.median(b["ratio"] for b in ratios[(corpus, scenario, tool)]), 3) if ratios.get((corpus, scenario, tool)) else None,
+            "balance": ratios.get((corpus, scenario, tool), []),
+            "rss_mb": round(statistics.median(v["rss_mb"] for v in values), 1),
+            "pss_mb": round(statistics.median(v["pss_mb"] for v in values), 1),
+            "failed_reps": sum(1 for v in values if v["failed"]),
+            "parity": parity_of(verdicts.get((corpus, scenario, tool), [])),
+            "reps": values,
+            "method": sorted({r.get("method", "") for recs in reps.values() for r in recs}),
+            "run_id": run_id,
+            "commit": args.commit,
+            "corpus_commit": sorted({r.get("commit", "") for recs in reps.values() for r in recs}),
+        }
+        results.append(row)
+
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w") as f:
+        json.dump(results, f, indent=2, sort_keys=True)
+        f.write("\n")
+
+    order = [t for t in args.tools.split(",") if t]
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    link = f"{server}/{repo}/actions/runs/{run_id}" if repo else run_id
+    lines = [f"## {args.suite}", "", f"Medians over interleaved repetitions. Run: {link}", ""]
+    tables = defaultdict(dict)
+    for row in results:
+        tables[(row["corpus"], row["scenario"])][row["tool"]] = row
+    for (corpus, scenario), tools in sorted(tables.items(), key=lambda kv: (kv[0][0] != args.first, kv[0])):
+        names = [t for t in order if t in tools] + sorted(t for t in tools if t not in order)
+        lines.append(f"### {corpus} · {scenario}")
+        lines.append("")
+        lines.append("| | " + " | ".join(names) + " |")
+        lines.append("|---|" + "---:|" * len(names))
+        for label, field, unit in ROWS:
+            lines.append(f"| {label} | " + " | ".join(f"{tools[t][field]:.1f} {unit}" for t in names) + " |")
+        if scenario.startswith("ci-"):
+            lines.append("| Shard mais lento | " + " | ".join(f"{tools[t]['slowest_shard_wall_s']:.1f} s" for t in names) + " |")
+        if any(tools[t]["balance_ratio"] for t in names):
+            lines.append("| Mais lento / ideal | " + " | ".join(f"{tools[t]['balance_ratio']:.2f}" if tools[t]["balance_ratio"] else "-" for t in names) + " |")
+        lines.append("| n | " + " | ".join(str(tools[t]["n"]) for t in names) + " |")
+        lines.append("| Paridade | " + " | ".join(tools[t]["parity"] for t in names) + " |")
+        if any(tools[t]["failed_reps"] for t in names):
+            lines.append("| Repetições com saída ≠ 0 | " + " | ".join(str(tools[t]["failed_reps"]) for t in names) + " |")
+        lines.append("")
+    methods = sorted({m for row in results for m in row["method"]})
+    lines.append(f"Measurement method: {', '.join(methods)}. RAM is the peak summed RSS of the process tree; PSS is in the JSON.")
+    text = "\n".join(lines) + "\n"
+    if args.markdown:
+        with open(args.markdown, "a") as f:
+            f.write(text)
+    print(text)
+    if any(row["parity"].startswith("DIFF") for row in results):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

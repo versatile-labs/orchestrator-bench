@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Usage: bin/gen-tarball <dest tarball> [generator flags]
+# Generates a Go module with corpora/gen300, records it in git with a fixed identity and date, and packs it with its history.
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+dest="$1"
+shift
+out="$(mktemp -d)/module"
+(cd "$here/corpora/gen300" && go run . -out "$out" "$@")
+git -C "$out" init -q -b main
+git -C "$out" add -A
+export GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z"
+git -C "$out" -c user.name=gen300 -c user.email=gen300@example.invalid commit -q -m "Generated module"
+tar -czf "$dest" -C "$out" .

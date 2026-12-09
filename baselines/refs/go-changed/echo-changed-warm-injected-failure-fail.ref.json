@@ -1,0 +1,16 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chg-go-echo-changed-warm-injected-failure-fail.json"
+],
+"tests": {
+"github.com/labstack/echo/v5/middleware": [
+"fail"
+],
+"github.com/labstack/echo/v5/middleware TestBenchInjectedFailure": [
+"fail"
+]
+},
+"units": 3610
+}

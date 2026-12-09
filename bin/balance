@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Compare the test time of the slowest shard with the ideal for a Playwright split.
+
+Usage: balance --ref REPORT --shards K --got REPORT... --record FILE [--set k=v ...]
+
+A shard's work is the sum of the durations of the final attempts of its tests, read from its
+JSON report. The ideal is the lower bound of any split into K shards: the longest test, or the
+total divided by K, whichever is larger. The ratio slowest/ideal is 1.00 at best. A --ref named
+*.ref.json is a stored reference (bin/parity --dump) and gives its recorded durations.
+"""
+
+import argparse
+import glob
+import json
+import os
+
+
+def durations(path):
+    with open(path) as f:
+        report = json.load(f)
+    if path.endswith(".ref.json"):
+        return report.get("durations_s", [])
+    out = []
+
+    def walk(suite):
+        for spec in suite.get("specs", []):
+            for test in spec.get("tests", []):
+                if test.get("results"):
+                    out.append(test["results"][-1].get("duration", 0) / 1000)
+        for child in suite.get("suites", []):
+            walk(child)
+
+    for top in report.get("suites", []):
+        walk(top)
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--ref", required=True)
+    parser.add_argument("--shards", type=int, required=True)
+    parser.add_argument("--got", nargs="+", required=True)
+    parser.add_argument("--record", required=True)
+    parser.add_argument("--set", action="append", default=[])
+    args = parser.parse_args()
+
+    ref = durations(args.ref)
+    ideal = max(max(ref, default=0), sum(ref) / args.shards)
+    files = sorted(p for pattern in args.got for p in glob.glob(pattern))
+    work = []
+    for path in files:
+        try:
+            work.append(sum(durations(path)))
+        except (OSError, ValueError):
+            work.append(0.0)
+    slowest = max(work, default=0.0)
+    labels = dict(item.partition("=")[::2] for item in args.set)
+    record = dict(labels)
+    record.update({
+        "kind": "balance",
+        "ideal_s": round(ideal, 3),
+        "slowest_s": round(slowest, 3),
+        "ratio": round(slowest / ideal, 3) if ideal else None,
+        "shard_work_s": [round(w, 3) for w in work],
+        "run_id": os.environ.get("GITHUB_RUN_ID", "local"),
+    })
+    with open(args.record, "a") as f:
+        f.write(json.dumps(record, sort_keys=True) + "\n")
+    print(f"balance {labels}: slowest {slowest:.1f}s, ideal {ideal:.1f}s, shards {[round(w, 1) for w in work]}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,12 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chgk-go-echo-1-0.json",
+"chgk-go-echo-1-1.json",
+"chgk-go-echo-1-2.json",
+"chgk-go-echo-1-3.json"
+],
+"tests": {},
+"units": 3669
+}

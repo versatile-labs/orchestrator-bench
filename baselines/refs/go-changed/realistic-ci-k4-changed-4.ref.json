@@ -1,0 +1,12 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chgk-go-realistic-4-0.json",
+"chgk-go-realistic-4-1.json",
+"chgk-go-realistic-4-2.json",
+"chgk-go-realistic-4-3.json"
+],
+"tests": {},
+"units": 1345
+}

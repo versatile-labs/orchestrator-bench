@@ -1,0 +1,19 @@
+{
+"failing_only": true,
+"kind": "go",
+"sources": [
+"chgk-go-realistic-fail-0.json",
+"chgk-go-realistic-fail-1.json",
+"chgk-go-realistic-fail-2.json",
+"chgk-go-realistic-fail-3.json"
+],
+"tests": {
+"example.com/gen300/p021": [
+"fail"
+],
+"example.com/gen300/p021 TestBenchInjectedFailure": [
+"fail"
+]
+},
+"units": 1346
+}

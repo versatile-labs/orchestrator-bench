@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Run one command and append its wall time, process-tree CPU time and peak tree memory as one JSON line.
+
+Usage: measure --out FILE [--set key=value ...] -- command [args...]
+
+CPU is read from a dedicated cgroup v2 (cpu.stat usage_usec), so every process the
+command starts is counted, even one that was reparented. Memory is the peak, over
+samples every --interval seconds, of the RSS and the PSS summed over every process
+of that cgroup. Without a usable cgroup (no passwordless sudo, no cgroup v2) it falls
+back to getrusage of waited children and a /proc walk of descendants; the line says
+which method was used. The command reads an empty standard input.
+"""
+
+import argparse
+import json
+import os
+import resource
+import subprocess
+import sys
+import threading
+import time
+
+CGROUP_ROOT = "/sys/fs/cgroup"
+PAGE = os.sysconf("SC_PAGE_SIZE")
+
+
+def sudo(*args):
+    return subprocess.run(["sudo", "-n", *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def make_cgroup():
+    if not os.path.exists(os.path.join(CGROUP_ROOT, "cgroup.controllers")):
+        return None
+    path = os.path.join(CGROUP_ROOT, f"bench-{os.getpid()}-{time.monotonic_ns()}")
+    if not sudo("mkdir", path):
+        return None
+    if not sudo("chown", "-R", f"{os.getuid()}:{os.getgid()}", path):
+        sudo("rmdir", path)
+        return None
+    return path
+
+
+def cgroup_pids(cg):
+    try:
+        with open(os.path.join(cg, "cgroup.procs")) as f:
+            return [int(x) for x in f.read().split()]
+    except OSError:
+        return []
+
+
+def descendant_pids(root):
+    children = {}
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        try:
+            with open(f"/proc/{name}/stat") as f:
+                stat = f.read()
+        except OSError:
+            continue
+        ppid = int(stat[stat.rfind(")") + 2 :].split()[1])
+        children.setdefault(ppid, []).append(int(name))
+    out, stack = [], [root]
+    while stack:
+        pid = stack.pop()
+        out.append(pid)
+        stack.extend(children.get(pid, []))
+    return out
+
+
+def memory_of(pid):
+    rss = pss = 0
+    try:
+        with open(f"/proc/{pid}/smaps_rollup") as f:
+            for line in f:
+                if line.startswith("Rss:"):
+                    rss = int(line.split()[1]) * 1024
+                elif line.startswith("Pss:"):
+                    pss = int(line.split()[1]) * 1024
+        return rss, pss
+    except OSError:
+        pass
+    try:
+        with open(f"/proc/{pid}/statm") as f:
+            rss = int(f.read().split()[1]) * PAGE
+        return rss, rss
+    except OSError:
+        return 0, 0
+
+
+def cpu_usage_s(cg):
+    with open(os.path.join(cg, "cpu.stat")) as f:
+        for line in f:
+            key, value = line.split()
+            if key == "usage_usec":
+                return int(value) / 1e6
+    return 0.0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--set", action="append", default=[])
+    parser.add_argument("--interval", type=float, default=0.05)
+    parser.add_argument("cmd", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    cmd = args.cmd[1:] if args.cmd[:1] == ["--"] else args.cmd
+    if not cmd:
+        parser.error("no command")
+
+    labels = {}
+    for item in args.set:
+        key, _, value = item.partition("=")
+        labels[key] = value
+
+    cg = make_cgroup()
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
+    proc = subprocess.Popen(["sh", "-c", 'read -r _; exec "$@"', "measure", *cmd], stdin=subprocess.PIPE)
+    method = "rusage"
+    if cg and sudo("sh", "-c", f"echo {proc.pid} > {cg}/cgroup.procs"):
+        method = "cgroup"
+    start = time.monotonic()
+    proc.stdin.write(b"go\n")
+    proc.stdin.close()
+
+    peak = {"rss": 0, "pss": 0}
+    done = threading.Event()
+
+    def sample():
+        while not done.is_set():
+            pids = cgroup_pids(cg) if method == "cgroup" else descendant_pids(proc.pid)
+            rss = pss = 0
+            for pid in pids:
+                r, p = memory_of(pid)
+                rss += r
+                pss += p
+            peak["rss"] = max(peak["rss"], rss)
+            peak["pss"] = max(peak["pss"], pss)
+            done.wait(args.interval)
+
+    sampler = threading.Thread(target=sample, daemon=True)
+    sampler.start()
+    code = proc.wait()
+    wall = time.monotonic() - start
+    if method == "cgroup":
+        deadline = time.monotonic() + 10
+        while cgroup_pids(cg) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        for pid in cgroup_pids(cg):
+            try:
+                os.kill(pid, 9)
+            except OSError:
+                pass
+    done.set()
+    sampler.join()
+
+    if method == "cgroup":
+        cpu = cpu_usage_s(cg)
+        deadline = time.monotonic() + 5
+        while cgroup_pids(cg) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        sudo("rmdir", cg)
+    else:
+        after = resource.getrusage(resource.RUSAGE_CHILDREN)
+        cpu = (after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime)
+        if cg:
+            sudo("rmdir", cg)
+
+    record = dict(labels)
+    record.update(
+        {
+            "wall_s": round(wall, 3),
+            "cpu_s": round(cpu, 3),
+            "rss_mb": round(peak["rss"] / 1048576, 1),
+            "pss_mb": round(peak["pss"] / 1048576, 1),
+            "exit": code,
+            "method": method,
+            "run_id": os.environ.get("GITHUB_RUN_ID", "local"),
+        }
+    )
+    with open(args.out, "a") as f:
+        f.write(json.dumps(record, sort_keys=True) + "\n")
+    print(f"measure: {json.dumps(record, sort_keys=True)}", file=sys.stderr)
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()

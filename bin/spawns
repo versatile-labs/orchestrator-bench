@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Print every process a command started, from an strace -f -ttt -e trace=execve log, with its start and its life.
+
+Usage: spawns STRACE_LOG
+
+One line per process: its start offset from the first exec, how long it lived (to its exit), and its command
+(the program and its first words; long arguments are cut). Then one line per program and subcommand: how many,
+the summed life and the wall they spanned together. A process that ran exec twice (sh -c exec ...) shows its last
+command. Times include strace's own cost, so read them as shares, not as the unprofiled wall.
+"""
+
+import re
+import sys
+from collections import defaultdict
+
+LINE = re.compile(r"^(\d+)\s+(\d+\.\d+)\s+(.*)$")
+EXEC = re.compile(r'execve\("([^"]*)", \[(.*?)\]')
+WORD = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def label(argv):
+    if not argv:
+        return "?"
+    prog = argv[0].rsplit("/", 1)[-1]
+    words = [prog]
+    for a in argv[1:]:
+        if a.startswith("-") and prog != "sh":
+            continue
+        words.append(a if len(a) <= 40 else a[:37] + "...")
+        if len(words) == 3:
+            break
+    return " ".join(words)
+
+
+def group(argv):
+    prog = argv[0].rsplit("/", 1)[-1] if argv else "?"
+    sub = next((a for a in argv[1:] if not a.startswith("-")), "")
+    if prog in ("go", "git") and sub:
+        return f"{prog} {sub}"
+    return prog
+
+
+def main():
+    procs = {}
+    first = None
+    with open(sys.argv[1], errors="replace") as f:
+        for raw in f:
+            m = LINE.match(raw.strip())
+            if not m:
+                continue
+            pid, ts, rest = int(m.group(1)), float(m.group(2)), m.group(3)
+            if first is None:
+                first = ts
+            e = EXEC.search(rest)
+            if e and "= -1" not in rest:
+                argv = WORD.findall(e.group(2))
+                p = procs.setdefault(pid, {"start": ts})
+                p["argv"] = argv
+            elif "+++ exited with" in rest or "+++ killed by" in rest:
+                if pid in procs:
+                    procs[pid]["end"] = ts
+    if first is None:
+        print("no exec in the log")
+        return
+    rows = sorted(procs.values(), key=lambda p: p["start"])
+    end_all = max((p.get("end", p["start"]) for p in rows), default=first)
+    print(f"{'start ms':>9} {'life ms':>8}  command   (total {1000 * (end_all - first):.0f} ms)")
+    groups = defaultdict(lambda: [0, 0.0, None, None])
+    for p in rows:
+        life = p.get("end", p["start"]) - p["start"]
+        argv = p.get("argv", [])
+        print(f"{1000 * (p['start'] - first):9.1f} {1000 * life:8.1f}  {label(argv)}")
+        g = groups[group(argv)]
+        g[0] += 1
+        g[1] += life
+        g[2] = p["start"] if g[2] is None else min(g[2], p["start"])
+        g[3] = p.get("end", p["start"]) if g[3] is None else max(g[3], p.get("end", p["start"]))
+    print()
+    print(f"{'count':>5} {'sum ms':>8} {'span ms':>8}  program")
+    for name, (n, total, lo, hi) in sorted(groups.items(), key=lambda kv: -kv[1][1]):
+        print(f"{n:5d} {1000 * total:8.1f} {1000 * (hi - lo):8.1f}  {name}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""Store the native tools' numbers once and compare each vtc run against them.
+
+Usage: baseline write --workflow NAME --out DIR [--env-file FILE] [--keep FILE] [--work DIR] RUN_DIR...
+       baseline compare --workflow NAME --baseline FILE [--markdown FILE] [--strict] RAW.jsonl...
+
+write reads every raw-*.jsonl under each RUN_DIR (a merged artifact folder of one or more runs)
+and writes DIR/<workflow>.json: per corpus, scenario and tool the median over repetitions (rep 0
+excluded) with bin/summarize's rules, n, the runs, the toolchain versions (env lines, or
+--env-file for runs that predate them) and the runner-speed calibration. Native and peer
+repetitions pool across runs; vtc pools only within one vtc commit and keeps the newest. It also
+writes DIR/refs/<workflow>/*.ref.json, the parity references a vtc-only run proves itself against.
+When a reference has several candidates, the earlier RUN_DIR wins. --keep carries over the rows
+of corpora this run did not measure.
+
+compare reads a vtc-only run, divides each job's wall and CPU time by its runner-speed factor
+(its calibration over the calibration of the baseline rows it is compared with), takes the
+medians and prints them beside the baseline.
+The baseline is stale when a version in STALE_KEYS differs from this run; with --strict a stale
+or missing baseline exits 1.
+"""
+
+import argparse
+import functools
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import statistics
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STALE_KEYS = ("runner_image", "go", "node", "jest", "playwright", "peer")
+INFO_KEYS = ("vtc_sha", "vtc_ref", "bench_commit")
+ROWS = [("Relógio", "wall_s", "s"), ("CPU", "cpu_s", "s"), ("RAM", "rss_mb", "MB")]
+
+REFS = {
+    "go": [
+        (r"^go-(?P<c>[^-]+)-(?P<s>warm|cold)-1\.json$", "go", "{c}-{s}", False),
+        (r"^naive-(?P<c>[^-]+)-1-\d+\.json$", "go", "{c}-ci-k4", False),
+    ],
+    "go-changed": [
+        (r"^chg-go-(?P<c>[^-]+)-(?P<s>.+)-(?P<r>[^-]+)\.json$", "go", "{c}-{s}-{r}", True),
+        (r"^chgk-go-(?P<c>[^-]+)-(?P<r>[^-]+)-\d+\.json$", "go", "{c}-ci-k4-changed-{r}", True),
+    ],
+    "jest": [
+        (r"^jest-(?P<c>[^-]+)-(?P<s>warm|cold)-1\.json$", "jest", "{c}-{s}", False),
+        (r"^jest-reference-(?P<c>[^-]+)\.json$", "jest", "{c}-ci-k4", False),
+    ],
+    "playwright": [
+        (r"^full-(?P<c>.+)-1\.json$", "playwright", "{c}", False),
+    ],
+    "playwright-changed": [
+        (r"^chgfull-(?P<c>.+)-1\.json$", "playwright", "{c}", False),
+    ],
+    "playwright-cache": [
+        (r"^warmfull-(?P<c>.+)-1\.json$", "playwright", "{c}", False),
+    ],
+}
+
+
+def load_module(name):
+    path = os.path.join(HERE, name)
+    loader = importlib.machinery.SourceFileLoader(name, path)
+    spec = importlib.util.spec_from_loader(name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+summarize = load_module("summarize")
+parity = load_module("parity")
+
+
+def read_lines(paths):
+    measures, calibrations, envs = [], [], []
+    for path in paths:
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line)
+                kind = rec.get("kind")
+                if kind is None:
+                    measures.append(rec)
+                elif kind == "calibration":
+                    calibrations.append(rec)
+                elif kind == "env":
+                    envs.append(rec)
+    return measures, calibrations, envs
+
+
+def raw_files(root):
+    out = []
+    for dirpath, _, names in os.walk(root):
+        out.extend(os.path.join(dirpath, n) for n in names if n.startswith("raw-") and n.endswith(".jsonl"))
+    return sorted(out)
+
+
+def env_by_corpus(envs, extra=None):
+    """Maps (run_id, corpus) to {key: set of values}; corpus "*" applies to every corpus of the run."""
+    out = defaultdict(lambda: defaultdict(set))
+    for rec in envs:
+        for key in STALE_KEYS + INFO_KEYS:
+            if rec.get(key):
+                out[(str(rec.get("run_id", "")), rec.get("corpus", ""))][key].add(rec[key])
+    for run_id, corpora in (extra or {}).items():
+        for corpus, values in corpora.items():
+            for key, value in values.items():
+                out[(str(run_id), corpus)][key].add(value)
+    return out
+
+
+def env_of(envmap, run_id, corpus):
+    merged = defaultdict(set)
+    for c in ("*", corpus):
+        for key, values in envmap.get((str(run_id), c), {}).items():
+            merged[key] |= values
+    return merged
+
+
+def medians(reps):
+    values = [summarize.per_rep(recs) for _, recs in sorted(reps.items())]
+    return {
+        "n": len(values),
+        "wall_s": round(statistics.median(v["wall_s"] for v in values), 3),
+        "cpu_s": round(statistics.median(v["cpu_s"] for v in values), 3),
+        "rss_mb": round(statistics.median(v["rss_mb"] for v in values), 1),
+        "plan_wall_s": round(statistics.median(v["plan_wall_s"] for v in values), 3),
+        "slowest_shard_wall_s": round(statistics.median(v["shard_wall_s"] for v in values), 3),
+        "failed_reps": sum(1 for v in values if v["failed"]),
+        "reps": [{k: round(v[k], 3) for k in ("wall_s", "cpu_s", "rss_mb")} for v in values],
+    }
+
+
+def calibration_median(calibrations):
+    walls = [c["wall_s"] for c in calibrations if c.get("exit", 0) == 0 and c.get("wall_s")]
+    return round(statistics.median(walls), 4) if walls else None
+
+
+def cmd_write(args):
+    extra = {}
+    if args.env_file:
+        with open(args.env_file) as f:
+            extra = json.load(f)
+    measures, calibrations, envs = [], [], []
+    for root in args.runs:
+        m, c, e = read_lines(raw_files(root))
+        measures += m
+        calibrations += c
+        envs += e
+    envmap = env_by_corpus(envs, extra)
+
+    groups = defaultdict(lambda: defaultdict(list))
+    newest = defaultdict(int)
+    for rec in measures:
+        if str(rec.get("rep", "")) == "0":
+            continue
+        run_id, corpus = str(rec.get("run_id", "")), rec.get("corpus", "")
+        variant = ""
+        if rec.get("tool") == "vtc":
+            shas = env_of(envmap, run_id, corpus).get("vtc_sha", set())
+            variant = ",".join(sorted(shas)) or "unknown"
+        key = (corpus, rec.get("scenario", ""), rec.get("tool", ""), variant)
+        groups[key][(run_id, str(rec.get("rep", "")))].append(rec)
+        newest[key] = max(newest[key], int(run_id) if run_id.isdigit() else 0)
+
+    keep = {}
+    for key in groups:
+        short = key[:3]
+        if short not in keep or newest[key] > newest[keep[short]]:
+            keep[short] = key
+
+    rows, problems = [], []
+    for short, key in sorted(keep.items()):
+        reps = groups[key]
+        run_ids = sorted({run for run, _ in reps})
+        env = defaultdict(set)
+        for run in run_ids:
+            for k, values in env_of(envmap, run, short[0]).items():
+                env[k] |= values
+        for k in STALE_KEYS:
+            if len(env.get(k, ())) > 1:
+                problems.append(f"{short}: runs disagree on {k}: {sorted(env[k])}")
+        row = {"corpus": short[0], "scenario": short[1], "tool": short[2], "run_ids": run_ids}
+        row.update(medians(reps))
+        row["env"] = {k: sorted(env[k])[0] for k in STALE_KEYS if env.get(k)}
+        if short[2] == "vtc":
+            row["env"].update({k: sorted(env[k])[0] for k in ("vtc_sha", "vtc_ref") if env.get(k)})
+        row["calibration_s"] = calibration_median([c for c in calibrations if str(c.get("run_id", "")) in run_ids])
+        row["bench_commits"] = sorted(env.get("bench_commit", ()))
+        row["corpus_commit"] = sorted({r.get("commit", "") for recs in reps.values() for r in recs})
+        rows.append(row)
+    if problems:
+        for p in problems:
+            print("baseline: " + p, file=sys.stderr)
+        sys.exit(1)
+    if not rows:
+        print("baseline: no measurement found", file=sys.stderr)
+        sys.exit(1)
+    if args.keep and os.path.exists(args.keep):
+        with open(args.keep) as f:
+            old = json.load(f)
+        measured = {row["corpus"] for row in rows}
+        rows += [row for row in old.get("rows", []) if row["corpus"] not in measured]
+        rows.sort(key=lambda row: (row["corpus"], row["scenario"], row["tool"]))
+
+    used = {r for row in rows for r in row["run_ids"]}
+    doc = {
+        "workflow": args.workflow,
+        "run_ids": sorted(used),
+        "stale_keys": list(STALE_KEYS),
+        "rows": rows,
+    }
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, f"{args.workflow}.json"), "w") as f:
+        json.dump(doc, f, indent=2, sort_keys=True, ensure_ascii=False)
+        f.write("\n")
+    print(f"baseline: wrote {len(rows)} rows from runs {', '.join(sorted(used))}")
+    write_refs(args)
+
+
+def write_refs(args):
+    found = {}
+    for root in args.runs:
+        hits = defaultdict(list)
+        for dirpath, _, names in os.walk(root):
+            for name in names:
+                for pattern, kind, template, failing in REFS[args.workflow]:
+                    m = re.match(pattern, name)
+                    if m:
+                        groups = m.groupdict()
+                        hits[(template.format(**groups), kind, failing, groups["c"])].append(os.path.join(dirpath, name))
+                        break
+        for key, files in hits.items():
+            found.setdefault(key[0], (key, sorted(files)))
+    for name, ((_, kind, failing, corpus), files) in sorted(found.items()):
+        if kind == "jest":
+            root = os.path.join(args.work, corpus)
+            reader = functools.partial(parity.jest_tests, root=root)
+        else:
+            reader = {"go": parity.go_tests, "playwright": parity.playwright_tests}[kind]
+        path = os.path.join(args.out, "refs", args.workflow, f"{name}.ref.json")
+        parity.write_ref(kind, files, reader, failing, path)
+
+
+def cmd_compare(args):
+    with open(args.baseline) as f:
+        base = json.load(f)
+    measures, calibrations, envs = read_lines(args.raw)
+    job_walls = defaultdict(list)
+    for c in calibrations:
+        if c.get("exit", 0) == 0 and c.get("wall_s"):
+            job_walls[c.get("job", "")].append(c["wall_s"])
+    job_cal = {job: statistics.median(w) for job, w in job_walls.items()}
+
+    by_case = defaultdict(dict)
+    for row in base["rows"]:
+        by_case[(row["corpus"], row["scenario"])][row["tool"]] = row
+
+    current = defaultdict(lambda: defaultdict(set))
+    for rec in envs:
+        for key in STALE_KEYS + INFO_KEYS:
+            if rec.get(key):
+                current[rec.get("corpus", "")][key].add(rec[key])
+
+    cases = defaultdict(lambda: defaultdict(list))
+    for rec in measures:
+        if rec.get("tool") == "vtc" and str(rec.get("rep", "")) != "0":
+            cases[(rec.get("corpus", ""), rec.get("scenario", ""))][str(rec.get("rep", ""))].append(rec)
+
+    stale, missing = [], []
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    links = ", ".join(f"[{r}]({server}/{repo}/actions/runs/{r})" if repo else r for r in base.get("run_ids", []))
+    lines = [f"## {args.workflow}: vtc against the stored baseline", "",
+             f"Baseline: `baselines/{args.workflow}.json`, from runs {links}. Lower is better.", ""]
+
+    for (corpus, scenario), reps in sorted(cases.items()):
+        tools = by_case.get((corpus, scenario))
+        if not tools:
+            missing.append(f"{corpus} · {scenario}")
+            continue
+        for row in tools.values():
+            for key, value in row.get("env", {}).items():
+                if key not in STALE_KEYS:
+                    continue
+                seen = current.get(corpus, {}).get(key, set())
+                if seen != {value}:
+                    stale.append(f"{corpus} · {row['tool']}: {key} is {value} in the baseline, "
+                                 f"{', '.join(sorted(seen)) or 'not recorded'} in this run")
+        cals = [row["calibration_s"] for row in tools.values() if row.get("calibration_s")]
+        base_cal = statistics.median(cals) if cals else None
+        factors, unnormalised = [], set()
+        scaled = defaultdict(list)
+        for rep, recs in reps.items():
+            for rec in recs:
+                rec = dict(rec)
+                job = rec.get("job", "")
+                if base_cal and job_cal.get(job):
+                    factor = job_cal[job] / base_cal
+                    factors.append(factor)
+                    rec["wall_s"] = rec["wall_s"] / factor
+                    rec["cpu_s"] = rec["cpu_s"] / factor
+                else:
+                    unnormalised.add(job or "?")
+                scaled[rep].append(rec)
+        row_now = medians(scaled)
+
+        names = sorted(tools, key=lambda t: (t == "vtc", t))
+        header = [f"{t} @ {tools[t]['env'].get('vtc_ref', '?')} (baseline)" if t == "vtc" else f"{t} (baseline)" for t in names]
+        header.append("vtc (this run)")
+        lines.append(f"### {corpus} · {scenario}")
+        lines.append("")
+        if not base_cal:
+            lines.append("Not normalised: the baseline has no calibration (refresh it with `tools=all`).")
+        elif unnormalised:
+            lines.append(f"Not normalised for jobs without a calibration: {', '.join(sorted(unnormalised))}.")
+        else:
+            lines.append(f"Normalised by each job's runner-speed factor against the baseline's {base_cal:.3f} s "
+                         f"calibration: {min(factors):.3f} to {max(factors):.3f}.")
+        lines.append("")
+        lines.append("| | " + " | ".join(header) + " |")
+        lines.append("|---|" + "---:|" * len(header))
+        for label, field, unit in ROWS:
+            cells = [f"{tools[t][field]:.1f} {unit}" for t in names] + [f"{row_now[field]:.1f} {unit}"]
+            lines.append(f"| {label} | " + " | ".join(cells) + " |")
+        if scenario.startswith("ci-"):
+            cells = [f"{tools[t]['slowest_shard_wall_s']:.1f} s" for t in names]
+            cells.append(f"{row_now['slowest_shard_wall_s']:.1f} s")
+            lines.append("| Shard mais lento | " + " | ".join(cells) + " |")
+        lines.append("| n | " + " | ".join(str(tools[t]["n"]) for t in names) + f" | {row_now['n']} |")
+        ratios = [f"{row_now['wall_s'] / tools[t]['wall_s']:.2f}×" if tools[t]["wall_s"] else "-" for t in names]
+        lines.append("| Relógio, vtc (this run) / baseline | " + " | ".join(ratios) + " | |")
+        if row_now["failed_reps"]:
+            lines.append("| Repetições com saída ≠ 0 | " + " | ".join("" for _ in names) + f" | {row_now['failed_reps']} |")
+        lines.append("")
+
+    if missing:
+        lines.append(f"**No baseline** for: {'; '.join(missing)}. Run the workflow with `tools=all` on these corpora "
+                     f"and commit its `baselines-{args.workflow}` artifact into `baselines/`.")
+        lines.append("")
+    if stale:
+        lines.append("**Stale baseline**: a toolchain version or the runner image changed since it was measured. Run the "
+                     f"workflow with `tools=all` and commit its `baselines-{args.workflow}` artifact into `baselines/`.")
+        lines.append("")
+        lines.extend(f"- {s}" for s in sorted(set(stale)))
+        lines.append("")
+    text = "\n".join(lines) + "\n"
+    if args.markdown:
+        with open(args.markdown, "a") as f:
+            f.write(text)
+    print(text)
+    if args.strict and (stale or missing):
+        if stale:
+            print(f"baseline: stale, {len(set(stale))} differences; re-measure with tools=all", file=sys.stderr)
+        if missing:
+            print(f"baseline: missing for {', '.join(missing)}", file=sys.stderr)
+        sys.exit(1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    w = sub.add_parser("write")
+    w.add_argument("--workflow", required=True, choices=sorted(REFS))
+    w.add_argument("--out", required=True)
+    w.add_argument("--env-file")
+    w.add_argument("--keep", help="an existing baseline whose corpora this run did not measure are kept")
+    w.add_argument("--work", default=os.path.join(os.environ.get("RUNNER_TEMP", "/home/runner/work/_temp"), "work"))
+    w.add_argument("runs", nargs="+")
+    c = sub.add_parser("compare")
+    c.add_argument("--workflow", required=True, choices=sorted(REFS))
+    c.add_argument("--baseline", required=True)
+    c.add_argument("--markdown")
+    c.add_argument("--strict", action="store_true")
+    c.add_argument("raw", nargs="+")
+    args = parser.parse_args()
+    {"write": cmd_write, "compare": cmd_compare}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()

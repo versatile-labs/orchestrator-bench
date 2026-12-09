@@ -1,0 +1,249 @@
+name: go-changed
+
+on:
+  workflow_dispatch:
+    inputs:
+      reps:
+        description: Measured repetitions per tool (at least 5 for a published number or a new baseline)
+        default: "3"
+      tools:
+        description: vtc measures only vtc and compares it with baselines/; all re-measures every tool and writes a new baseline artifact
+        type: choice
+        options: [vtc, all]
+        default: vtc
+      vtc_ref:
+        description: Branch, tag or commit of versatile-sh/vtc
+        default: main
+      corpora:
+        description: JSON list of corpora (realistic, cobra, echo, gen300)
+        default: '["realistic"]'
+      deps_cache:
+        description: on warms the compiled dependencies with vtc's action/deps-cache (from vtc_ref) and vtc's shards start from them; go test stays cold
+        type: choice
+        options: ["off", "on"]
+        default: "off"
+      profile:
+        description: on adds one unmeasured run per warm case with vtc's CPU profile, its trace and every process it starts (strace), uploaded with the local job
+        type: choice
+        options: ["off", "on"]
+        default: "off"
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-changed-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: "1.27.3"
+  GOTOOLCHAIN: local
+  REPS: ${{ inputs.reps || '3' }}
+  BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
+  VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+  PROFILE: ${{ inputs.profile || 'off' }}
+  DEPS_CACHE: ${{ inputs.deps_cache || 'off' }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    outputs:
+      corpora: ${{ steps.corpora.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - id: corpora
+        env:
+          CORPORA: ${{ inputs.corpora || '["realistic"]' }}
+        run: echo "list=$CORPORA" >> "$GITHUB_OUTPUT"
+      - run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" > "$RUNNER_TEMP/tools/vtc.sha"
+          cat "$RUNNER_TEMP/tools/vtc.sha"
+          (cd tools/calibrate && go build -trimpath -o "$RUNNER_TEMP/tools/calibrate" .)
+          bin/gen-tarball "$RUNNER_TEMP/tools/gen300.tgz" -n 300 -mix skewed
+          bin/gen-tarball "$RUNNER_TEMP/tools/realistic.tgz" -n 200 -mix realistic -seed 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gochg-tools
+          path: ${{ runner.temp }}/tools
+
+  local:
+    needs: setup
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gochg-tools
+          path: ${{ runner.temp }}/tools
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+      - run: bench/go-changed-local.sh "${{ matrix.corpus }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gochg-local-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  plan:
+    needs: setup
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gochg-tools
+          path: ${{ runner.temp }}/tools
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+      - run: bench/go-changed-plan.sh "${{ matrix.corpus }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gochg-plan-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  deps:
+    needs: setup
+    if: ${{ inputs.deps_cache == 'on' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: versatile-sh/vtc
+          ref: ${{ env.VTC_REF }}
+          path: vtc-src
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gochg-tools
+          path: ${{ runner.temp }}/tools
+      - id: prep
+        env:
+          CORPUS: ${{ matrix.corpus }}
+        run: |
+          chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
+          bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/deps-$CORPUS" > /dev/null
+          echo "dir=$RUNNER_TEMP/deps-$CORPUS" >> "$GITHUB_OUTPUT"
+      - uses: ./vtc-src/action/deps-cache
+        with:
+          working-directory: ${{ steps.prep.outputs.dir }}
+          save: "true"
+          shinsoku: ${{ runner.temp }}/tools/shinsoku
+
+  shard:
+    needs: [setup, plan, deps]
+    if: ${{ !cancelled() && needs.setup.result == 'success' && needs.plan.result == 'success' && needs.deps.result != 'failure' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gochg-tools
+          path: ${{ runner.temp }}/tools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gochg-plan-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/work/plan
+      - run: |
+          chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+      - if: ${{ env.DEPS_CACHE == 'on' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: versatile-sh/vtc
+          ref: ${{ env.VTC_REF }}
+          path: vtc-src
+          persist-credentials: false
+      - id: prep
+        if: ${{ env.DEPS_CACHE == 'on' }}
+        env:
+          CORPUS: ${{ matrix.corpus }}
+        run: |
+          first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
+          bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/deps-$CORPUS" > /dev/null
+          echo "dir=$RUNNER_TEMP/deps-$CORPUS" >> "$GITHUB_OUTPUT"
+      - id: deps
+        if: ${{ env.DEPS_CACHE == 'on' }}
+        uses: ./vtc-src/action/deps-cache
+        with:
+          working-directory: ${{ steps.prep.outputs.dir }}
+      - if: ${{ env.DEPS_CACHE == 'on' }}
+        env:
+          HIT: ${{ steps.deps.outputs.hit }}
+          KEY: ${{ steps.deps.outputs.key }}
+        run: |
+          echo "deps cache $KEY hit=${HIT:-false}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "DEPS_GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
+      - run: bench/go-changed-shard.sh "${{ matrix.corpus }}" "${{ matrix.shard }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gochg-shard-${{ matrix.corpus }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  aggregate:
+    needs: [setup, local, plan, shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: gochg-*-*
+          path: ${{ runner.temp }}/out
+          merge-multiple: true
+      - env:
+          CORPORA: ${{ needs.setup.outputs.corpora }}
+        run: bench/go-changed-aggregate.sh "$CORPORA"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-go-changed
+          path: results/go-changed.json
+      - if: ${{ !cancelled() && inputs.tools == 'all' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines-go-changed
+          path: baselines-new

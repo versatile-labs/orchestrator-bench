@@ -14,6 +14,11 @@ on:
       vtc_ref:
         description: Branch, tag or commit of versatile-sh/vtc
         default: main
+      real_changes:
+        description: on also runs each synth edit as a code change (scenarios changed-cold-real and changed-warm-real); the stored references hold none, so use tools=all
+        type: choice
+        options: ["off", "on"]
+        default: "off"
       vxtest_ref:
         description: Commit or tag of versatile-sh/vxc whose vxtest the warm vtc runs find on PATH, with its own user cache (empty for none)
         default: ""
@@ -47,6 +52,7 @@ env:
   BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
   VXTEST_REF: ${{ inputs.vxtest_ref || '' }}
+  REAL_CHANGES: ${{ inputs.real_changes || 'off' }}
   PROFILE: ${{ inputs.profile || 'off' }}
   DEPS_CACHE: ${{ inputs.deps_cache || 'off' }}
 

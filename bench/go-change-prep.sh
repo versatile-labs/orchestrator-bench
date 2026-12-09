@@ -3,6 +3,7 @@
 # Builds the base and the change of one `changed` case at <dest> and prints the base commit.
 # The base is the parent plus shinsoku.yml, so the configuration is never part of the change.
 # <id> is a commit of the corpus, synth-<k> (an edit of one leaf and one core generated package)
+# real-<k> (the same packages with their Base constant changed, so their code and every dependent's change),
 # or fail (a failing test added to one package). Commits carry fixed dates, so every job builds
 # the same hashes.
 set -euo pipefail
@@ -71,6 +72,17 @@ case "$id" in
     done
     git -C "$dest" add -A
     git -C "$dest" commit -q -m "edit $leaf and $core"
+    ;;
+  real-*)
+    k="${id#real-}"
+    mapfile -t leaves < <(leaf_packages)
+    leaf="${leaves[$((k - 1))]}"
+    core="$(printf 'p%03d' "$((k - 1))")"
+    for p in "$leaf" "$core"; do
+      sed -i "s/^const Base = \([0-9]*\)$/const Base = \1 + $k/" "$dest/$p/$p.go"
+    done
+    git -C "$dest" add -A
+    git -C "$dest" commit -q -m "change the constant of $leaf and $core"
     ;;
   *)
     git -C "$dest" cherry-pick --allow-empty -x "$id" > /dev/null

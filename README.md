@@ -205,7 +205,11 @@ started, with its start and its life (`bin/spawns`). On `go.yml` and `go-changed
 tag>` builds vxtest from versatile-sh/vxc at that ref (`bin/build-vxtest`) and puts it on `PATH` only for vtc's `warm`
 and `changed-warm` runs (and vtc's parent run of each change), each with its own user cache: the `warm` runs keep one
 across repetitions, as they keep their GOCACHE, and `changed-warm` starts from a copy of the parent run's, as its
-GOCACHE does. vtc then runs its Go shards through vxtest; the env record carries `vxtest_sha`. Nothing here is meant to run on a laptop: the
+GOCACHE does. vtc then runs its Go shards through vxtest; the env record carries `vxtest_sha`. The synth edits
+(`return 0*k + Base`) leave the linked test binaries unchanged, the best case for go test's cache; on `go-changed.yml`,
+`-f real_changes=on` also runs each as `real-<k>`, which changes the `Base` constant of the same packages so their code
+and every dependent's change (`changed-cold-real`, `changed-warm-real`; no stored reference holds them, so pair it with
+`-f tools=all`). Nothing here is meant to run on a laptop: the
 measurement needs a runner with passwordless `sudo` for its cgroup.
 
 ## Licence

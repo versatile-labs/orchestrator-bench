@@ -2,5 +2,5 @@
 hugo go HUGO
 prometheus go PROMETHEUS
 medusa jest MEDUSA
-mattermost-redux jest MATTERMOST
+mattermost jest MATTERMOST
 lexical playwright LEXICAL

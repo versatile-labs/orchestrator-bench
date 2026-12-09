@@ -23,10 +23,6 @@ git -C "$dest" remote add origin "$(var REPO)"
 git -C "$dest" config remote.origin.promisor true
 git -C "$dest" config remote.origin.partialclonefilter blob:none
 git -C "$dest" config advice.detachedHead false
-if [ -n "$(var SPARSE)" ]; then
-  git -C "$dest" sparse-checkout init --cone
-  git -C "$dest" sparse-checkout set "$(var SPARSE)"
-fi
 seen=" "
 for key in P E1 E2 E3 TIP10 PRB PRH SW; do
   sha="$(var "$key")"

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: bench/go-local.sh <corpus>
 # One machine: plain go test against vtc run, warm (test cache primed) and cold (fresh GOCACHE, -count=1).
-# With BENCH_TOOLS=vtc only vtc runs and parity reads the stored reference.
+# With BENCH_TOOLS=vtc only vtc runs and parity reads the stored reference. With a vxtest built (vxtest_ref), the warm vtc
+# runs find it on PATH with their own persistent user cache.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
 SUITE=go CORPUS="$1"
@@ -29,8 +30,11 @@ run_tool() {
         sh -c "go test $flags -json ./... > '$OUT/go-$CORPUS-$scenario-$r.json'" || true
       ;;
     vtc)
-      measure --set "scenario=$scenario" --set tool=vtc --set "rep=$r" --set phase=run -- \
-        shinsoku run "$scenario" --ui stream || true
+      (
+        if [ "$scenario" = warm ]; then vxtest_on "$WORK/xdg-warm"; fi
+        measure --set "scenario=$scenario" --set tool=vtc --set "rep=$r" --set phase=run -- \
+          shinsoku run "$scenario" --ui stream
+      ) || true
       local runs=(.shinsoku/runs/*/)
       cp -r "${runs[-1]}" "$OUT/vtc-$CORPUS-$scenario-$r"
       ;;

@@ -14,6 +14,9 @@ on:
       vtc_ref:
         description: Branch, tag or commit of versatile-sh/vtc
         default: main
+      vxtest_ref:
+        description: Commit or tag of versatile-sh/vxc whose vxtest the warm vtc runs find on PATH, with its own user cache (empty for none)
+        default: ""
       corpora:
         description: JSON list of corpora (realistic, cobra, echo, gen300)
         default: '["realistic"]'
@@ -58,6 +61,7 @@ env:
   REPS: ${{ inputs.reps || '3' }}
   BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+  VXTEST_REF: ${{ inputs.vxtest_ref || '' }}
   PROFILE: ${{ inputs.profile || 'off' }}
   DEPS_CACHE: ${{ inputs.deps_cache || 'on' }}
   RESULTS_CACHE: ${{ inputs.results_cache || 'off' }}
@@ -84,6 +88,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tools"
           bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" > "$RUNNER_TEMP/tools/vtc.sha"
           cat "$RUNNER_TEMP/tools/vtc.sha"
+          if [ -n "$VXTEST_REF" ]; then
+            bin/build-vxtest "$VXTEST_REF" "$RUNNER_TEMP/tools/vxtest" > "$RUNNER_TEMP/tools/vxtest.sha"
+            cat "$RUNNER_TEMP/tools/vxtest.sha"
+          fi
           (cd tools/calibrate && go build -trimpath -o "$RUNNER_TEMP/tools/calibrate" .)
           bin/gen-tarball "$RUNNER_TEMP/tools/gen300.tgz" -n 300 -mix skewed
           bin/gen-tarball "$RUNNER_TEMP/tools/realistic.tgz" -n 200 -mix realistic -seed 7
@@ -110,7 +118,9 @@ jobs:
         with:
           name: gochg-tools
           path: ${{ runner.temp }}/tools
-      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+      - run: |
+          chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          [ ! -f "$RUNNER_TEMP/tools/vxtest/vxtest" ] || chmod +x "$RUNNER_TEMP/tools/vxtest/vxtest"
       - run: bench/go-changed-local.sh "${{ matrix.corpus }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -329,7 +329,11 @@ On `go.yml` and `go-changed.yml`, `-f profile=on` adds, after the
 measured repetitions, one unmeasured run of each tool per warm case (`warm`, `changed-warm`) under `strace`,
 with vtc's CPU and allocation profiles (`VTC_PPROF`) and its trace (`VTC_TRACE`, when the ref has it): the
 local job's artifact holds them in `profile/<tool>-<corpus>-<case>/`, and the job summary lists every process
-started, with its start and its life (`bin/spawns`). Nothing here is meant to run on a laptop: the
+started, with its start and its life (`bin/spawns`). On `go.yml` and `go-changed.yml`, `-f vxtest_ref=<commit or
+tag>` builds vxtest from versatile-sh/vxc at that ref (`bin/build-vxtest`) and puts it on `PATH` only for vtc's `warm`
+and `changed-warm` runs (and vtc's parent run of each change), each with its own user cache: the `warm` runs keep one
+across repetitions, as they keep their GOCACHE, and `changed-warm` starts from a copy of the parent run's, as its
+GOCACHE does. vtc then runs its Go shards through vxtest; the env record carries `vxtest_sha`. Nothing here is meant to run on a laptop: the
 measurement needs a runner with passwordless `sudo` for its cgroup.
 
 ## Licence

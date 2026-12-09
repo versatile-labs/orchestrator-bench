@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Usage: bin/build-vxtest <ref> <dest dir>
+# Builds vxtest from versatile-sh/vxc at <ref> (a commit or a tag such as test/v0.1.0) into <dest dir>/vxtest and prints the commit.
+set -euo pipefail
+ref="$1" dest="$2"
+src="$(mktemp -d)"
+git init -q "$src"
+git -C "$src" fetch -q --depth 1 https://github.com/versatile-sh/vxc.git "$ref"
+git -C "$src" -c advice.detachedHead=false checkout -q FETCH_HEAD
+mkdir -p "$dest"
+(cd "$src/test" && go build -trimpath -o "$dest/vxtest" ./cmd/vxtest)
+git -C "$src" rev-parse HEAD

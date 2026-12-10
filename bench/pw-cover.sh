@@ -41,6 +41,11 @@ for c in $(git rev-list --reverse "$BASE..$WARM"); do
   prev="$c"
 done
 shinsoku shadow status || true
+echo "::group::coverage map"
+ls -la .shinsoku/playwright-coverage || true
+jq -c '{step, commit, dirty, facts, specs: (.specs | length), sample: (.specs | to_entries | .[0:2] | map({key, n: (.value | length), first: .value[0:4]}))}' .shinsoku/playwright-coverage/*.json || true
+echo "warm=$WARM base=$BASE head=$(git rev-parse HEAD)"
+echo "::endgroup::"
 {
   echo "### playwright-coverage"
   echo

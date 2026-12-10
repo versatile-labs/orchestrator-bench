@@ -17,6 +17,7 @@ SUITE=realworld CORPUS="$RW_CORPUS"
 R="$WORK/repo"
 FULL="${RW_FULL:-off}"
 STRICT="${RW_STRICT:-off}"
+VTC_SELECT="${RW_VTC_SELECT:-off}"
 export GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z"
 export GIT_AUTHOR_NAME=bench GIT_AUTHOR_EMAIL=bench@example.invalid
 export GIT_COMMITTER_NAME=bench GIT_COMMITTER_EMAIL=bench@example.invalid
@@ -152,7 +153,11 @@ rw_config() {
   case "$RW_SUITE" in
     go) cp "$ROOT/corpora/go/shinsoku.yml" "$C/shinsoku.yml" ;;
     playwright)
-      printf 'version: 1\ngates:\n  check:\n    steps:\n      - id: e2e\n        run: npx playwright test --project=chromium\n        split: {by: playwright, shards: 4, args: ["--project", "chromium"]}\n' > "$C/shinsoku.yml"
+      if [ "$VTC_SELECT" = playwright-coverage ]; then
+        printf 'version: 1\ngates:\n  check:\n    trust: {agreements: 1}\n    steps:\n      - id: e2e\n        run: npx playwright test --project chromium\n        select: playwright-coverage\n        split: {by: playwright, shards: 4, args: ["--project", "chromium"]}\n' > "$C/shinsoku.yml"
+      else
+        printf 'version: 1\ngates:\n  check:\n    steps:\n      - id: e2e\n        run: npx playwright test --project chromium\n        split: {by: playwright, shards: 4, args: ["--project", "chromium"]}\n' > "$C/shinsoku.yml"
+      fi
       ;;
   esac
 }
@@ -171,6 +176,7 @@ cache_dirs() {
       echo "$STORE"
       if [ "$RW_SUITE" = go ]; then echo "$WORK/gocache-vtc"; fi
       if [ "$RW_SUITE" = jest ]; then echo "$WORK/jestcache-vtc"; fi
+      if [ "$RW_SUITE" = playwright ] && [ "$VTC_SELECT" = playwright-coverage ]; then echo "$C/.shinsoku/playwright-coverage" "$C/.shinsoku/shadow"; fi
       ;;
     jest-changed | jest-full) echo "$WORK/jestcache-jest" ;;
     turbo-affected) echo "$WORK/turbocache" "$WORK/jestcache-turbo" ;;

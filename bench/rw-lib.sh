@@ -199,12 +199,12 @@ save_caches() {
 
 restore_caches() {
   local tool="$1" tag="$2" d
+  rm -rf "$C/.shinsoku"
   for d in $(cache_dirs "$tool"); do
     rm -rf "$d"
     mkdir -p "$(dirname "$d")"
     cp -a "$WORK/saved-$tool-$tag/$(slot "$d")" "$d"
   done
-  rm -rf "$C/.shinsoku"
 }
 
 rw_keep_run() {

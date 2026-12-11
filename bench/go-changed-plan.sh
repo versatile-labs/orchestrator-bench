@@ -26,12 +26,14 @@ for id in "${ids[@]}"; do
   git -c advice.detachedHead=false checkout -q "$COMMIT"
   affected=()
   if grep -q -- --affected <<< "$(shinsoku plan --help 2>&1 || true)"; then affected=(--affected --base "$base" --force-selection); fi
-  for tool in $(rotate_measured "$r" go vtc); do
+  for tool in $(rotate_measured "$r" go gocache vtc); do
     export GOCACHE="$WORK/gocache-plan"
     rm -rf "$GOCACHE"
     case "$tool" in
       go) measure --set "scenario=$scenario" --set "tool=go test" --set "rep=$rep" --set phase=plan --set "change=$id" -- \
         sh -c "go list ./... > '$P/naive.txt'" ;;
+      gocache) measure --set "scenario=$scenario" --set "tool=go test (setup-go cache)" --set "rep=$rep" --set phase=plan --set "change=$id" -- \
+        sh -c "go list ./... > '$P/naive-gocache.txt'" ;;
       vtc) measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=plan --set "change=$id" -- \
         shinsoku plan ci-changed --shards 4 "${affected[@]}" --out .shinsoku/plan.json ;;
     esac

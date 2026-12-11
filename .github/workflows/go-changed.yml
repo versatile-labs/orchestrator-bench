@@ -18,10 +18,10 @@ on:
         description: JSON list of corpora (realistic, cobra, echo, gen300)
         default: '["realistic"]'
       deps_cache:
-        description: on warms the compiled dependencies with vtc's action/deps-cache (from vtc_ref) and vtc's shards start from them; go test stays cold
+        description: on warms the compiled dependencies with vtc's action/deps-cache (from vtc_ref) and vtc's shards start from them; off is the opt-out. go test stays cold
         type: choice
-        options: ["off", "on"]
-        default: "off"
+        options: ["on", "off"]
+        default: "on"
       profile:
         description: on adds one unmeasured run per warm case with vtc's CPU profile, its trace and every process it starts (strace), uploaded with the local job
         type: choice
@@ -44,7 +44,7 @@ env:
   BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
   PROFILE: ${{ inputs.profile || 'off' }}
-  DEPS_CACHE: ${{ inputs.deps_cache || 'off' }}
+  DEPS_CACHE: ${{ inputs.deps_cache || 'on' }}
 
 jobs:
   setup:
@@ -127,7 +127,7 @@ jobs:
 
   deps:
     needs: setup
-    if: ${{ inputs.deps_cache == 'on' }}
+    if: ${{ inputs.deps_cache != 'off' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -135,6 +135,7 @@ jobs:
         corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bench/clock.sh start deps
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.GO_VERSION }}
@@ -157,15 +158,70 @@ jobs:
           first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
           bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/deps-$CORPUS" > /dev/null
           echo "dir=$RUNNER_TEMP/deps-$CORPUS" >> "$GITHUB_OUTPUT"
-      - uses: ./vtc-src/action/deps-cache
+      - id: deps
+        uses: ./vtc-src/action/deps-cache
         with:
           working-directory: ${{ steps.prep.outputs.dir }}
           save: "true"
           shinsoku: ${{ runner.temp }}/tools/shinsoku
+      - env:
+          HIT: ${{ steps.deps.outputs.hit }}
+          KEY: ${{ steps.deps.outputs.key }}
+          CORPUS: ${{ matrix.corpus }}
+        run: |
+          echo "deps job $KEY hit=${HIT:-false}" | tee -a "$GITHUB_STEP_SUMMARY"
+          bench/clock.sh stop deps deps vtc "$CORPUS" "raw-go-changed-deps-$CORPUS.jsonl" "raw-go-changed-deps-$CORPUS"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gochg-deps-${{ matrix.corpus }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+
+  gowarm:
+    needs: setup
+    if: ${{ inputs.tools == 'all' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gochg-tools
+          path: ${{ runner.temp }}/tools
+      - id: meta
+        env:
+          CORPUS: ${{ matrix.corpus }}
+        run: |
+          chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
+          base="$(bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/work/changed")"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          bench/go-cache-meta.sh "$CORPUS" "$RUNNER_TEMP/work/changed" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.meta.outputs.paths }}
+          key: ${{ steps.meta.outputs.key }}
+      - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        env:
+          BASE_COMMIT: ${{ steps.meta.outputs.base }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/gotest-gocache"
+          cd "$RUNNER_TEMP/work/changed"
+          git -c advice.detachedHead=false checkout -q "$BASE_COMMIT"
+          GOCACHE="$RUNNER_TEMP/gotest-gocache" go test -json ./... > /dev/null || true
 
   shard:
-    needs: [setup, plan, deps]
-    if: ${{ !cancelled() && needs.setup.result == 'success' && needs.plan.result == 'success' && needs.deps.result != 'failure' }}
+    needs: [setup, plan, deps, gowarm]
+    if: ${{ !cancelled() && needs.setup.result == 'success' && needs.plan.result == 'success' && needs.deps.result != 'failure' && needs.gowarm.result != 'failure' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -196,13 +252,16 @@ jobs:
           path: vtc-src
           persist-credentials: false
       - id: prep
-        if: ${{ env.DEPS_CACHE == 'on' }}
+        if: ${{ env.DEPS_CACHE == 'on' || inputs.tools == 'all' }}
         env:
           CORPUS: ${{ matrix.corpus }}
         run: |
           first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
           bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/deps-$CORPUS" > /dev/null
           echo "dir=$RUNNER_TEMP/deps-$CORPUS" >> "$GITHUB_OUTPUT"
+          bench/go-cache-meta.sh "$CORPUS" "$RUNNER_TEMP/deps-$CORPUS" >> "$GITHUB_OUTPUT"
+      - if: ${{ env.DEPS_CACHE == 'on' }}
+        run: bench/clock.sh start restore
       - id: deps
         if: ${{ env.DEPS_CACHE == 'on' }}
         uses: ./vtc-src/action/deps-cache
@@ -212,9 +271,30 @@ jobs:
         env:
           HIT: ${{ steps.deps.outputs.hit }}
           KEY: ${{ steps.deps.outputs.key }}
+          CORPUS: ${{ matrix.corpus }}
+          SHARD: ${{ matrix.shard }}
         run: |
+          bench/clock.sh stop restore restore vtc "$CORPUS" "raw-go-changed-restore-$CORPUS-$SHARD-vtc.jsonl" "raw-go-changed-shard-$CORPUS-$SHARD" "$SHARD"
           echo "deps cache $KEY hit=${HIT:-false}" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "DEPS_GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
+      - if: ${{ inputs.tools == 'all' }}
+        run: bench/clock.sh start gorestore
+      - id: gocache
+        if: ${{ inputs.tools == 'all' }}
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.prep.outputs.paths }}
+          key: ${{ steps.prep.outputs.key }}
+          fail-on-cache-miss: true
+      - if: ${{ inputs.tools == 'all' }}
+        env:
+          KEY: ${{ steps.prep.outputs.key }}
+          CORPUS: ${{ matrix.corpus }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          bench/clock.sh stop gorestore restore "go test (setup-go cache)" "$CORPUS" "raw-go-changed-restore-$CORPUS-$SHARD-go.jsonl" "raw-go-changed-shard-$CORPUS-$SHARD" "$SHARD"
+          echo "go test cache $KEY restored" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "GOTEST_GOCACHE=$RUNNER_TEMP/gotest-gocache" >> "$GITHUB_ENV"
       - run: bench/go-changed-shard.sh "${{ matrix.corpus }}" "${{ matrix.shard }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -224,7 +304,7 @@ jobs:
           include-hidden-files: true
 
   aggregate:
-    needs: [setup, local, plan, shard]
+    needs: [setup, local, plan, deps, gowarm, shard]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:

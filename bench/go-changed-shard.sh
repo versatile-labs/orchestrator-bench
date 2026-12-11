@@ -5,7 +5,10 @@
 # key a CI cache of shard results would use), and runs `shinsoku test --shard` otherwise. With an
 # affected plan (`plan --affected`), vtc always runs its shard and an empty one starts no go test.
 # With DEPS_GOCACHE set (the deps_cache arm), vtc's GOCACHE starts from that restored cache of compiled
-# dependencies instead of empty; go test stays cold.
+# dependencies instead of empty. go test stays cold, and with GOTEST_GOCACHE set a second go test arm
+# ("go test (setup-go cache)") starts every repetition from a copy of that restored build cache, which
+# holds what a run of go test on the base would have saved for actions/setup-go: compiled packages and
+# the results of the tests that passed. Every repetition copies it again, so none inherits another's.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
 SUITE=go CORPUS="$1" I="$2"
@@ -17,7 +20,7 @@ calibrate
 r=0
 for id in "${ids[@]}"; do
   if [ "$id" = fail ]; then rep=fail scenario=ci-k4-changed-injected-failure; else r=$((r + 1)) rep="$r" scenario=ci-k4-changed; fi
-  C="$WORK/changed-$id"
+  C="$WORK/changed"
   P="$WORK/plan/chg-plan-$CORPUS/$id"
   base="$("$ROOT/bench/go-change-prep.sh" "$CORPUS" "$id" "$C")"
   COMMIT="$(git -C "$C" rev-parse HEAD)"
@@ -33,16 +36,25 @@ for id in "${ids[@]}"; do
     pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"
   fi
   cd "$C"
-  for tool in $(rotate_measured "$r" go vtc); do
+  for tool in $(rotate_measured "$r" go gocache vtc); do
+    if [ "$tool" = gocache ] && [ -z "${GOTEST_GOCACHE:-}" ]; then continue; fi
     export GOCACHE="$WORK/gocache-$tool"
     rm -rf "$GOCACHE"
     if [ "$tool" = vtc ] && [ -n "${DEPS_GOCACHE:-}" ]; then
       cp -a "$DEPS_GOCACHE" "$GOCACHE"
     fi
+    if [ "$tool" = gocache ]; then
+      mkdir -p "$GOCACHE"
+      cp -a "$GOTEST_GOCACHE/." "$GOCACHE/"
+    fi
     case "$tool" in
       go)
         measure --set "scenario=$scenario" --set "tool=go test" --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
           sh -c "if [ -n '$pkgs' ]; then go test -json $pkgs; fi > '$OUT/chgk-go-$CORPUS-$rep-$I.json'" || true
+        ;;
+      gocache)
+        measure --set "scenario=$scenario" --set "tool=go test (setup-go cache)" --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
+          sh -c "if [ -n '$pkgs' ]; then go test -json $pkgs; fi > '$OUT/chgk-gocache-$CORPUS-$rep-$I.json'" || true
         ;;
       vtc)
         measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \

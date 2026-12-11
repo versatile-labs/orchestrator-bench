@@ -18,10 +18,16 @@ for CORPUS in "${corpora[@]}"; do
     if [ ! -e "${got[0]}" ]; then got=(/dev/null); fi
     parity go --failing-only --ref "$(ref_or "go-changed/$CORPUS-ci-k4-changed-$rep" "$OUT/chgk-go-$CORPUS-$rep-*.json")" --got "${got[@]}" \
       --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" || fail=1
+    if natives; then
+      gotest=("$OUT"/chgk-gocache-"$CORPUS"-"$rep"-*.json)
+      if [ ! -e "${gotest[0]}" ]; then gotest=(/dev/null); fi
+      parity go --failing-only --ref "$OUT/chgk-go-$CORPUS-$rep-*.json" --got "${gotest[@]}" \
+        --set "scenario=$scenario" --set "tool=go test (setup-go cache)" --set "rep=$rep" || fail=1
+    fi
   done
 done
 "$ROOT/bin/summarize" --suite go-changed --first realistic --out "$ROOT/results/go-changed.json" --markdown "$summary" \
-  --tools "go test,vtc" "$OUT"/raw-go-changed-*.jsonl || fail=1
+  --tools "go test,go test (setup-go cache),vtc" "$OUT"/raw-go-changed-*.jsonl || fail=1
 baseline_step go-changed "$OUT"/raw-go-changed-*.jsonl || fail=1
 {
   echo "### Shards where vtc ran no test (inputs unchanged since the base, or nothing affected in the shard)"

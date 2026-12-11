@@ -277,7 +277,13 @@ run_tool() {
       "${m[@]}" env PLAYWRIGHT_JSON_OUTPUT_FILE="$out.json" npx playwright test --project=chromium --reporter=json || true
       ;;
     playwright/vtc)
-      "${m[@]}" sh -c "shinsoku playwright plan e2e --shards 1 --since '$base' && shinsoku playwright test --shard 0 --cache --out .shinsoku/rw" || true
+      rm -rf .shinsoku/rw
+      local rc=0
+      "${m[@]}" sh -c "shinsoku playwright plan e2e --shards 1 --since '$base' && shinsoku playwright test --shard 0 --cache --out .shinsoku/rw" || rc=$?
+      if [ "$rc" -ne 0 ] && [ ! -s .shinsoku/rw/report.json ]; then
+        echo "::error::vtc exited $rc and left no report for $out, so the parity below compares nothing"
+        fail=1
+      fi
       cp .shinsoku/rw/report.json "$out.vtc.json" 2> /dev/null || true
       ;;
   esac

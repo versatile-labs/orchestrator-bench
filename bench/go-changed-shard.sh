@@ -12,6 +12,26 @@
 # setup-go's restore would leave it. Every repetition copies the build cache again, so none inherits another's.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
+
+# proof_built <rep> <shard> <id>: runs the shard once more, unmeasured, on an empty build cache under strace
+# and fails when it ran go test: every shard must have run the plan's binaries. Corpus compiles are recorded only, since
+# a test may build its own program (cobra's deadcode test runs go build).
+proof_built() {
+  local rep="$1" i="$2" id="$3" log mod compiled gotests
+  log="$OUT/proof/strace-$CORPUS-$rep-$i.txt"
+  mod="$(go list -m)"
+  GOCACHE="$WORK/gocache-proof" strace -f -q -s 400 --seccomp-bpf -e trace=execve -e signal=none -o "$log" \
+    shinsoku test --shard "$i" --out ".shinsoku/proof/$rep/$i" > /dev/null 2>&1 || true
+  rm -rf "$WORK/gocache-proof"
+  compiled="$(grep -cE "/compile\", \[.*\"-p\", \"$mod" "$log" || true)"
+  gotests="$(grep -cE 'execve\("[^"]*/go", \["go", "test"' "$log" || true)"
+  jq -cn --arg corpus "$CORPUS" --arg rep "$rep" --arg shard "$i" --argjson compiled "${compiled:-0}" --argjson gotest "${gotests:-0}" \
+    '{kind: "proof", corpus: $corpus, rep: $rep, shard: $shard, corpus_compiles: $compiled, go_test_runs: $gotest}' >> "$RAW"
+  if [ "${gotests:-0}" -ne 0 ]; then
+    echo "shard $i of change $id did not run the plan's binaries: $gotests go test runs ($compiled corpus compiles)" >&2
+    return 1
+  fi
+}
 GATE="${VTC_GATE:-ci-changed}"
 SUITE=go CORPUS="$1" I="$2"
 RAW="$OUT/raw-go-changed-shard-$CORPUS-$I.jsonl"
@@ -29,6 +49,7 @@ for id in "${ids[@]}"; do
   git -C "$C" worktree add -q --detach "$WORK/base-$id" "$base"
   mkdir -p "$C/.shinsoku"
   cp "$P/plan.json" "$C/.shinsoku/plan.json"
+  if [ "${BUILD:-off}" = on ]; then cp -a "$WORK/build/rep-$rep" "$C/.shinsoku/build"; fi
   hp=affected
   if [ ! -f "$P/affected" ]; then
     hp="$(cd "$WORK/base-$id" && GOCACHE="$WORK/gocache-hash" shinsoku inputs "$GATE" --plan "$C/.shinsoku/plan.json" --shard "$I" --hash || echo none)"
@@ -63,6 +84,10 @@ for id in "${ids[@]}"; do
       vtc)
         measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
           sh -c "if [ '$hp' != affected ] && [ \"\$(shinsoku inputs $GATE --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi" || true
+        if [ "${BUILD:-off}" = on ]; then
+          mkdir -p "$OUT/proof"
+          proof_built "$rep" "$I" "$id" || exit 1
+        fi
         if [ "$hp" = affected ] && ! grep -qs '"Action"' ".shinsoku/shards/$rep/$I/test.json"; then
           echo empty > "$OUT/chgk-skip-$CORPUS-$rep-$I"
         fi

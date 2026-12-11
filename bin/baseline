@@ -136,6 +136,8 @@ def medians(reps):
         "cpu_s": round(statistics.median(v["cpu_s"] for v in values), 3),
         "rss_mb": round(statistics.median(v["rss_mb"] for v in values), 1),
         "plan_wall_s": round(statistics.median(v["plan_wall_s"] for v in values), 3),
+        "deps_wall_s": round(statistics.median(v["deps_wall_s"] for v in values), 3),
+        "restore_wall_s": round(statistics.median(v["restore_wall_s"] for v in values), 3),
         "slowest_shard_wall_s": round(statistics.median(v["shard_wall_s"] for v in values), 3),
         "failed_reps": sum(1 for v in values if v["failed"]),
         "reps": [{k: round(v[k], 3) for k in ("wall_s", "cpu_s", "rss_mb")} for v in values],

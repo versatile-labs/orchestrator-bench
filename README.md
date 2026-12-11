@@ -131,7 +131,7 @@ stored baseline for `realworld`: every run measures every tool.
 | `ci-k4` | The suite split over four CI jobs. The plain baseline is a naive split (Go: every fourth package of `go list ./...`; Playwright and Jest: their own `--shard=i/4`). A tool with a planning step runs it in a plan job; one unmeasured full run first records the timings each timing-aware tool plans from |
 | `changed-cold` (Go) | One real commit (five per corpus, listed in `corpora/go/changes.txt`; the generated corpora edit one leaf and one core package) on top of its parent, fresh `GOCACHE`: `go test ./...` against `shinsoku run --affected --base <parent> --force-selection`. Each change is one repetition |
 | `changed-warm` (Go) | The same, with `GOCACHE` restored from each tool's own run of the parent, as a CI cache would |
-| `ci-k4-changed` (Go) | The same change over four CI jobs, fresh `GOCACHE`. vtc plans with `plan --affected` when its build offers it (an empty shard starts no `go test`); otherwise it skips a shard whose inputs hash the same as on the parent |
+| `ci-k4-changed` (Go) | The same change over four CI jobs. `go test` starts from a fresh `GOCACHE`; with `tools=all`, `go test (setup-go cache)` starts from the build cache that a run of `go test ./...` on the base left, as `actions/setup-go` would restore it (its warm job is not counted, a previous CI run saved it; its restore is). vtc plans with `plan --affected` when its build offers it (an empty shard starts no `go test`), otherwise it skips a shard whose inputs hash the same as on the parent, and starts from the compiled dependencies that `action/deps-cache` restores (opt out with `deps_cache=off`) |
 | `ci-k4-warm-cache` (Playwright) | Four CI jobs on a commit that already passed: each shard job runs vtc once with `--cache` to fill a store private to the job, then every measured `--cache` run replays from it. Parity holds the merged reports against the whole suite in one job; the summary lists how many files each run replayed |
 | `ci-k4-changed` (Playwright) | Four CI jobs after one change: one unmeasured run of the base records the timings, then each tool plans and runs only the tests the change reaches. `--only-changed` in one job is the parity reference, and the plan job fails if it does not reach exactly the three spec files the change touches |
 | `*-injected-failure` (Go) | One extra change that adds a failing test; every failure `go test` reports must also fail under vtc |
@@ -299,12 +299,33 @@ every tool.
 
 By default a run measures vtc only, three repetitions, on the `realistic` corpus of each workflow;
 `corpora` adds the others (Go: `cobra`, `echo`, `gen300`; Jest: `mobx`; Playwright: `nsx-basic`).
-`vtc_ref` picks another vtc branch, tag or commit. On `go-changed.yml`, `-f deps_cache=on` adds a
-`deps` job per corpus that warms the compiled dependencies with vtc's `action/deps-cache` (taken from
-`vtc_ref`, so the ref must contain it) and saves them; each shard restores them read-only, with the same
-inputs, and vtc's GOCACHE starts from them instead of empty. `go test` stays cold, and the env record
-of each shard carries `deps_cache`. The first run of a key warms; compare a run whose shards report
-`hit=true` with a `deps_cache=off` run. On `go.yml` and `go-changed.yml`, `-f profile=on` adds, after the
+`vtc_ref` picks another vtc branch, tag or commit. On `go-changed.yml`, vtc's shards start from the
+compiled dependencies by default: each shard restores `action/deps-cache` (taken from `vtc_ref`, so the
+ref must contain it) by its key in one step, with restore-keys, so the GOCACHE of vtc starts from it
+instead of empty. The shards use the action by remote ref, as a workflow does (a local path costs a quarter second of step-time resolution that a downloaded action pays at job set-up), so the ref in `go-changed.yml` and `vtc_ref` must name the same branch; the run fails otherwise. `-f deps_cache=off` is the opt-out: every shard compiles cold. No shard waits for a
+deps job in the workflow under test, so the `Relógio` row of a vtc column is end to end as a CI run
+pays it: the plan, plus the cache restore of the shards, plus the slowest shard. The `deps` job
+(`cache_state=warm`) stands for the previous CI run that saved the cache: it runs first so the key
+exists, its wall is shown in the `Job de deps (fora do caminho crítico)` row and never added.
+`-f cache_state=miss` is the other case: every restore gets a key nobody saved (`miss-<run id>`), no
+warm job runs, and go test and vtc both compile cold in their shards, so the table of a `miss` run
+is the price of the first run of a key. Report `warm` and `miss` side by side; `-f local=off` skips the
+single-machine `local` job when only `ci-k4-changed` matters. `bench/clock.sh` times the cache steps
+from the first step after the bench checkout to the end of the cache step, with the busy CPU of the
+whole machine over the same span, and charges them to every repetition.
+
+With `-f tools=all` a `gowarm` job runs `go test ./...` on the base of the first change, in the folder
+the shards use, and saves its build cache (and the module cache when `deps_cache=off`) keyed by the
+runner, the Go version and `go.sum` (`go.mod` for a corpus without one), as `actions/setup-go` keys it.
+The shards restore it and each repetition of `go test (setup-go cache)` starts from a fresh copy, so no
+repetition sees the results of another. `go test` replays the results of passed tests whose inputs are
+unchanged, as it does on a CI run with that cache. Its parity is checked as vtc's is. The cold `go test`
+arm stays as it was.
+`-f results_cache=on` makes the vtc arm like-for-like with it: the shards run vtc's `changed` gate (no
+`-count=1`, so go replays the passed results it validates) and a `vtcwarm` job runs that gate on the base
+and saves the build cache with vtc's `action/deps-cache/save`; each shard restores it with
+`action/deps-cache` and its `results` input, in the same step as the dependencies. The default `ci-changed` gate runs `-count=1` and never reads the cache.
+On `go.yml` and `go-changed.yml`, `-f profile=on` adds, after the
 measured repetitions, one unmeasured run of each tool per warm case (`warm`, `changed-warm`) under `strace`,
 with vtc's CPU and allocation profiles (`VTC_PPROF`) and its trace (`VTC_TRACE`, when the ref has it): the
 local job's artifact holds them in `profile/<tool>-<corpus>-<case>/`, and the job summary lists every process

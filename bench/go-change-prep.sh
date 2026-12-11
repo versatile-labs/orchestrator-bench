@@ -2,7 +2,8 @@
 # Usage: bench/go-change-prep.sh <corpus> <id> <dest>
 # Builds the base and the change of one `changed` case at <dest> and prints the base commit.
 # The base is the parent plus shinsoku.yml, so the configuration is never part of the change.
-# <id> is a commit of the corpus, synth-<k> (an edit of one leaf and one core generated package)
+# PREP_DOWNLOAD=no leaves the module cache alone, for a job that restores it next (the extraction of a restored
+# module tree fails over files that already exist). <id> is a commit of the corpus, synth-<k> (an edit of one leaf and one core generated package)
 # or fail (a failing test added to one package). Commits carry fixed dates, so every job builds
 # the same hashes.
 set -euo pipefail
@@ -76,5 +77,5 @@ case "$id" in
     git -C "$dest" cherry-pick --allow-empty -x "$id" > /dev/null
     ;;
 esac
-(cd "$dest" && go mod download) > /dev/null 2>&1 || true
+[ "${PREP_DOWNLOAD:-yes}" = no ] || (cd "$dest" && go mod download) > /dev/null 2>&1 || true
 echo "$base"

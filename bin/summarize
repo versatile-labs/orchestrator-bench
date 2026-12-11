@@ -5,7 +5,10 @@ Usage: summarize --suite NAME --out results/NAME.json [--markdown FILE] [--commi
 
 A raw line carries tool, scenario, corpus, rep and phase (plan or run), and shard for
 sharded runs; lines of another kind (calibration, env) are read by bin/baseline only. One repetition of a sharded tool costs the slowest plan plus the slowest
-shard in wall time, and the sum of every job in CPU time; its memory is the largest job.
+shard in wall time, and the sum of every job in CPU time; its memory is the largest job. The deps job (compiled
+dependencies warmed or looked up) is off the critical path, because no shard waits for it in the workflow
+under test (a previous run saved the cache), so its wall is reported and never added; a restore phase (the
+shards restoring a cache) comes before the shards run and is added.
 The result of a tool in a scenario is the median over its repetitions.
 """
 
@@ -15,6 +18,7 @@ import os
 import statistics
 from collections import defaultdict
 
+OFFPATH = ("deps",)
 ROWS = [("Relógio", "wall_s", "s"), ("CPU", "cpu_s", "s"), ("RAM", "rss_mb", "MB")]
 
 
@@ -39,14 +43,15 @@ def per_rep(records):
     phases = defaultdict(list)
     for rec in records:
         phases[rec.get("phase", "run")].append(rec)
-    wall = sum(max(r["wall_s"] for r in recs) for recs in phases.values())
+    walls = {phase: max(r["wall_s"] for r in recs) for phase, recs in phases.items()}
+    wall = sum(w for phase, w in walls.items() if phase not in OFFPATH)
     cpu = sum(r["cpu_s"] for r in records)
     rss = max(r["rss_mb"] for r in records)
     pss = max(r.get("pss_mb", 0) for r in records)
     failed = any(r.get("exit", 0) != 0 for r in records)
     shard_wall = max((r["wall_s"] for r in phases.get("run", [])), default=0.0)
     plan_wall = max((r["wall_s"] for r in phases.get("plan", [])), default=0.0)
-    return {"wall_s": wall, "shard_wall_s": shard_wall, "plan_wall_s": plan_wall, "cpu_s": cpu, "rss_mb": rss, "pss_mb": pss, "failed": failed, "jobs": len(records)}
+    return {"wall_s": wall, "shard_wall_s": shard_wall, "plan_wall_s": plan_wall, "deps_wall_s": walls.get("deps", 0.0), "restore_wall_s": walls.get("restore", 0.0), "cpu_s": cpu, "rss_mb": rss, "pss_mb": pss, "failed": failed, "jobs": len(records)}
 
 
 def parity_of(verdicts):
@@ -100,6 +105,8 @@ def main():
             "cpu_s": round(statistics.median(v["cpu_s"] for v in values), 3),
             "slowest_shard_wall_s": round(statistics.median(v["shard_wall_s"] for v in values), 3),
             "plan_wall_s": round(statistics.median(v["plan_wall_s"] for v in values), 3),
+            "deps_wall_s": round(statistics.median(v["deps_wall_s"] for v in values), 3),
+            "restore_wall_s": round(statistics.median(v["restore_wall_s"] for v in values), 3),
             "balance_ratio": round(statistics.median(b["ratio"] for b in ratios[(corpus, scenario, tool)]), 3) if ratios.get((corpus, scenario, tool)) else None,
             "balance": ratios.get((corpus, scenario, tool), []),
             "rss_mb": round(statistics.median(v["rss_mb"] for v in values), 1),
@@ -137,6 +144,9 @@ def main():
             lines.append(f"| {label} | " + " | ".join(f"{tools[t][field]:.1f} {unit}" for t in names) + " |")
         if scenario.startswith("ci-"):
             lines.append("| Shard mais lento | " + " | ".join(f"{tools[t]['slowest_shard_wall_s']:.1f} s" for t in names) + " |")
+        for label, field in (("Job de deps (fora do caminho crítico)", "deps_wall_s"), ("Restauração do cache nos shards", "restore_wall_s")):
+            if any(tools[t][field] for t in names):
+                lines.append(f"| {label} | " + " | ".join(f"{tools[t][field]:.1f} s" if tools[t][field] else "-" for t in names) + " |")
         if any(tools[t]["balance_ratio"] for t in names):
             lines.append("| Mais lento / ideal | " + " | ".join(f"{tools[t]['balance_ratio']:.2f}" if tools[t]["balance_ratio"] else "-" for t in names) + " |")
         lines.append("| n | " + " | ".join(str(tools[t]["n"]) for t in names) + " |")

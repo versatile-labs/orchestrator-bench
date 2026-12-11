@@ -199,12 +199,24 @@ save_caches() {
 
 restore_caches() {
   local tool="$1" tag="$2" d
+  rm -rf "$C/.shinsoku"
   for d in $(cache_dirs "$tool"); do
     rm -rf "$d"
     mkdir -p "$(dirname "$d")"
     cp -a "$WORK/saved-$tool-$tag/$(slot "$d")" "$d"
   done
-  rm -rf "$C/.shinsoku"
+  check_restored "$tool"
+}
+
+# check_restored <tool>: stops the job when a coverage run starts a series without the map and the shadow ledger the
+# warm-up saved, since vtc would then run every test and the measurement would say nothing about the selection.
+check_restored() {
+  if [ "$RW_SUITE" = playwright ] && [ "$VTC_SELECT" = playwright-coverage ] && [ "$1" = vtc ]; then
+    if ! compgen -G "$C/.shinsoku/playwright-coverage/*.json" > /dev/null || [ ! -s "$C/.shinsoku/shadow/ledger.jsonl" ]; then
+      echo "::error::restore_caches: the coverage map or the shadow ledger is missing under $C/.shinsoku before the first step"
+      exit 1
+    fi
+  fi
 }
 
 rw_keep_run() {

@@ -16,7 +16,8 @@
 # proof_built <rep> <shard> <id>: runs the shard once more, unmeasured, on an empty build cache under strace
 # and fails when it compiled a package of the corpus or ran go test: the shard must have run the plan's binaries.
 proof_built() {
-  local rep="$1" i="$2" id="$3" log="$OUT/proof/strace-$CORPUS-$rep-$i.txt" mod compiled gotests
+  local rep="$1" i="$2" id="$3" log mod compiled gotests
+  log="$OUT/proof/strace-$CORPUS-$rep-$i.txt"
   mod="$(go list -m)"
   GOCACHE="$WORK/gocache-proof" strace -f -q -s 400 --seccomp-bpf -e trace=execve -e signal=none -o "$log" \
     shinsoku test --shard "$i" --out ".shinsoku/proof/$rep/$i" > /dev/null 2>&1 || true

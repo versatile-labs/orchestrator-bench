@@ -14,7 +14,8 @@
 . "$(dirname "$0")/lib.sh"
 
 # proof_built <rep> <shard> <id>: runs the shard once more, unmeasured, on an empty build cache under strace
-# and fails when it compiled a package of the corpus or ran go test: the shard must have run the plan's binaries.
+# and fails when it ran go test: every shard must have run the plan's binaries. Corpus compiles are recorded only, since
+# a test may build its own program (cobra's deadcode test runs go build).
 proof_built() {
   local rep="$1" i="$2" id="$3" log mod compiled gotests
   log="$OUT/proof/strace-$CORPUS-$rep-$i.txt"
@@ -26,8 +27,8 @@ proof_built() {
   gotests="$(grep -cE 'execve\("[^"]*/go", \["go", "test"' "$log" || true)"
   jq -cn --arg corpus "$CORPUS" --arg rep "$rep" --arg shard "$i" --argjson compiled "${compiled:-0}" --argjson gotest "${gotests:-0}" \
     '{kind: "proof", corpus: $corpus, rep: $rep, shard: $shard, corpus_compiles: $compiled, go_test_runs: $gotest}' >> "$RAW"
-  if [ "${compiled:-0}" -ne 0 ] || [ "${gotests:-0}" -ne 0 ]; then
-    echo "shard $i of change $id did not run the plan's binaries: $compiled corpus compiles, $gotests go test runs" >&2
+  if [ "${gotests:-0}" -ne 0 ]; then
+    echo "shard $i of change $id did not run the plan's binaries: $gotests go test runs ($compiled corpus compiles)" >&2
     return 1
   fi
 }

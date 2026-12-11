@@ -319,6 +319,10 @@ The shards restore it and each repetition of `go test (setup-go cache)` starts f
 repetition sees the results of another. `go test` replays the results of passed tests whose inputs are
 unchanged, as it does on a CI run with that cache. Its parity is checked as vtc's is. The cold `go test`
 arm stays as it was.
+`-f results_cache=on` makes the vtc arm like-for-like with it: the shards run vtc's `changed` gate (no
+`-count=1`, so go replays the passed results it validates) and a `vtcwarm` job runs that gate on the base
+and saves the build cache with vtc's `action/results-cache/save`; each shard restores it with
+`action/results-cache`. The default `ci-changed` gate runs `-count=1` and never reads the cache.
 On `go.yml` and `go-changed.yml`, `-f profile=on` adds, after the
 measured repetitions, one unmeasured run of each tool per warm case (`warm`, `changed-warm`) under `strace`,
 with vtc's CPU and allocation profiles (`VTC_PPROF`) and its trace (`VTC_TRACE`, when the ref has it): the

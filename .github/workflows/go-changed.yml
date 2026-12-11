@@ -27,6 +27,11 @@ on:
         type: choice
         options: ["off", "on"]
         default: "off"
+      results_cache:
+        description: on makes vtc's shards run the changed gate (no -count=1, so go replays the results it validates) from vtc's action/results-cache, saved by a vtcwarm job on the base; off keeps the -count=1 ci-changed gate
+        type: choice
+        options: ["off", "on"]
+        default: "off"
   schedule:
     - cron: "17 6 * * 1"
 
@@ -45,6 +50,8 @@ env:
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
   PROFILE: ${{ inputs.profile || 'off' }}
   DEPS_CACHE: ${{ inputs.deps_cache || 'on' }}
+  RESULTS_CACHE: ${{ inputs.results_cache || 'off' }}
+  VTC_GATE: ${{ inputs.results_cache == 'on' && 'changed' || 'ci-changed' }}
 
 jobs:
   setup:
@@ -219,9 +226,65 @@ jobs:
           git -c advice.detachedHead=false checkout -q "$BASE_COMMIT"
           GOCACHE="$RUNNER_TEMP/gotest-gocache" go test -json ./... > /dev/null || true
 
+  vtcwarm:
+    needs: [setup, deps]
+    if: ${{ !cancelled() && inputs.results_cache == 'on' && needs.deps.result == 'success' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: versatile-sh/vtc
+          ref: ${{ env.VTC_REF }}
+          path: vtc-src
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gochg-tools
+          path: ${{ runner.temp }}/tools
+      - id: prep
+        env:
+          CORPUS: ${{ matrix.corpus }}
+        run: |
+          chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
+          base="$(bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/work/changed")"
+          echo "dir=$RUNNER_TEMP/work/changed" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - id: deps
+        uses: ./vtc-src/action/deps-cache
+        with:
+          working-directory: ${{ steps.prep.outputs.dir }}
+          save: "true"
+          shinsoku: ${{ runner.temp }}/tools/shinsoku
+      - id: results
+        uses: ./vtc-src/action/results-cache
+        with:
+          deps-key: ${{ steps.deps.outputs.key }}
+          scope: ${{ matrix.corpus }}
+          working-directory: ${{ steps.prep.outputs.dir }}
+      - env:
+          BASE_COMMIT: ${{ steps.prep.outputs.base }}
+        run: |
+          cd "${{ steps.prep.outputs.dir }}"
+          git -c advice.detachedHead=false checkout -q "$BASE_COMMIT"
+          "$RUNNER_TEMP/tools/shinsoku" run changed --ui stream
+      - uses: ./vtc-src/action/results-cache/save
+        with:
+          key: ${{ steps.results.outputs.key }}
+          working-directory: ${{ steps.prep.outputs.dir }}
+
   shard:
-    needs: [setup, plan, deps, gowarm]
-    if: ${{ !cancelled() && needs.setup.result == 'success' && needs.plan.result == 'success' && needs.deps.result != 'failure' && needs.gowarm.result != 'failure' }}
+    needs: [setup, plan, deps, gowarm, vtcwarm]
+    if: ${{ !cancelled() && needs.setup.result == 'success' && needs.plan.result == 'success' && needs.deps.result != 'failure' && needs.gowarm.result != 'failure' && needs.vtcwarm.result != 'failure' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -267,6 +330,15 @@ jobs:
         uses: ./vtc-src/action/deps-cache
         with:
           working-directory: ${{ steps.prep.outputs.dir }}
+          save: ${{ env.RESULTS_CACHE == 'on' && 'true' || 'false' }}
+          shinsoku: ${{ runner.temp }}/tools/shinsoku
+      - id: results
+        if: ${{ env.DEPS_CACHE == 'on' && env.RESULTS_CACHE == 'on' }}
+        uses: ./vtc-src/action/results-cache
+        with:
+          deps-key: ${{ steps.deps.outputs.key }}
+          scope: ${{ matrix.corpus }}
+          working-directory: ${{ steps.prep.outputs.dir }}
       - if: ${{ env.DEPS_CACHE == 'on' }}
         env:
           HIT: ${{ steps.deps.outputs.hit }}
@@ -304,7 +376,7 @@ jobs:
           include-hidden-files: true
 
   aggregate:
-    needs: [setup, local, plan, deps, gowarm, shard]
+    needs: [setup, local, plan, deps, gowarm, vtcwarm, shard]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:

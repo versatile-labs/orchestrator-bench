@@ -11,6 +11,7 @@
 # the results of the tests that passed. Every repetition copies it again, so none inherits another's.
 # shellcheck source=bench/lib.sh
 . "$(dirname "$0")/lib.sh"
+GATE="${VTC_GATE:-ci-changed}"
 SUITE=go CORPUS="$1" I="$2"
 RAW="$OUT/raw-go-changed-shard-$CORPUS-$I.jsonl"
 mapfile -t ids < <(awk -v c="$CORPUS" '$1 == c { print $2 }' "$ROOT/corpora/go/changes.txt")
@@ -29,7 +30,7 @@ for id in "${ids[@]}"; do
   cp "$P/plan.json" "$C/.shinsoku/plan.json"
   hp=affected
   if [ ! -f "$P/affected" ]; then
-    hp="$(cd "$WORK/base-$id" && GOCACHE="$WORK/gocache-hash" shinsoku inputs ci-changed --plan "$C/.shinsoku/plan.json" --shard "$I" --hash || echo none)"
+    hp="$(cd "$WORK/base-$id" && GOCACHE="$WORK/gocache-hash" shinsoku inputs "$GATE" --plan "$C/.shinsoku/plan.json" --shard "$I" --hash || echo none)"
   fi
   pkgs=""
   if natives; then
@@ -58,7 +59,7 @@ for id in "${ids[@]}"; do
         ;;
       vtc)
         measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
-          sh -c "if [ '$hp' != affected ] && [ \"\$(shinsoku inputs ci-changed --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi" || true
+          sh -c "if [ '$hp' != affected ] && [ \"\$(shinsoku inputs $GATE --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi" || true
         if [ "$hp" = affected ] && ! grep -qs '"Action"' ".shinsoku/shards/$rep/$I/test.json"; then
           echo empty > "$OUT/chgk-skip-$CORPUS-$rep-$I"
         fi

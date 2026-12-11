@@ -37,6 +37,11 @@ on:
         type: choice
         options: [warm, miss]
         default: warm
+      build:
+        description: on makes the plan job build the test binaries of each change once (plan --build), uploads them as one artifact per change, and vtc's shards download them and run them with no compile; the upload and the download are charged to the run
+        type: choice
+        options: ["off", "on"]
+        default: "off"
       local:
         description: off skips the local job (the cold and warm single-machine scenarios, about twenty minutes) when only ci-k4-changed matters
         type: choice
@@ -62,6 +67,7 @@ env:
   DEPS_CACHE: ${{ inputs.deps_cache || 'on' }}
   RESULTS_CACHE: ${{ inputs.results_cache || 'off' }}
   CACHE_STATE: ${{ inputs.cache_state || 'warm' }}
+  BUILD: ${{ inputs.build || 'off' }}
   CACHE_SALT: ${{ inputs.cache_state == 'miss' && format('miss-{0}-{1}', github.run_id, github.run_attempt) || '' }}
   VTC_GATE: ${{ inputs.results_cache == 'on' && 'changed' || 'ci-changed' }}
 
@@ -138,6 +144,49 @@ jobs:
           path: ${{ runner.temp }}/tools
       - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
       - run: bench/go-changed-plan.sh "${{ matrix.corpus }}"
+      - if: ${{ env.BUILD == 'on' }}
+        run: bench/clock.sh start upload
+      - if: ${{ !cancelled() && env.BUILD == 'on' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-1
+          path: ${{ runner.temp }}/builds/rep-1
+          compression-level: 1
+      - if: ${{ !cancelled() && env.BUILD == 'on' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-2
+          path: ${{ runner.temp }}/builds/rep-2
+          compression-level: 1
+      - if: ${{ !cancelled() && env.BUILD == 'on' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-3
+          path: ${{ runner.temp }}/builds/rep-3
+          compression-level: 1
+      - if: ${{ !cancelled() && env.BUILD == 'on' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-4
+          path: ${{ runner.temp }}/builds/rep-4
+          compression-level: 1
+      - if: ${{ !cancelled() && env.BUILD == 'on' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-5
+          path: ${{ runner.temp }}/builds/rep-5
+          compression-level: 1
+      - if: ${{ !cancelled() && env.BUILD == 'on' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-fail
+          path: ${{ runner.temp }}/builds/rep-fail
+          compression-level: 1
+      - if: ${{ env.BUILD == 'on' }}
+        env:
+          CORPUS: ${{ matrix.corpus }}
+          CLOCK_DIV: "6"
+        run: bench/clock.sh stop upload upload vtc "$CORPUS" "raw-go-changed-upload-$CORPUS.jsonl" "raw-go-changed-plan-$CORPUS"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -311,6 +360,47 @@ jobs:
         with:
           name: gochg-plan-${{ matrix.corpus }}
           path: ${{ runner.temp }}/work/plan
+      - if: ${{ env.BUILD == 'on' }}
+        run: bench/clock.sh start download
+      - if: ${{ env.BUILD == 'on' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-1
+          path: ${{ runner.temp }}/work/build/rep-1
+      - if: ${{ env.BUILD == 'on' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-2
+          path: ${{ runner.temp }}/work/build/rep-2
+      - if: ${{ env.BUILD == 'on' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-3
+          path: ${{ runner.temp }}/work/build/rep-3
+      - if: ${{ env.BUILD == 'on' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-4
+          path: ${{ runner.temp }}/work/build/rep-4
+      - if: ${{ env.BUILD == 'on' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-5
+          path: ${{ runner.temp }}/work/build/rep-5
+      - if: ${{ env.BUILD == 'on' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-gochg-${{ matrix.corpus }}-fail
+          path: ${{ runner.temp }}/work/build/rep-fail
+      - if: ${{ env.BUILD == 'on' }}
+        env:
+          CORPUS: ${{ matrix.corpus }}
+          SHARD: ${{ matrix.shard }}
+          CLOCK_DIV: "6"
+        run: |
+          bench/clock.sh stop download download vtc "$CORPUS" "raw-go-changed-download-$CORPUS-$SHARD.jsonl" "raw-go-changed-shard-$CORPUS-$SHARD" "$SHARD"
+          sudo apt-get install -y -qq strace > /dev/null
+          chmod -R u+x "$RUNNER_TEMP/work/build"
       - run: |
           chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
       - if: ${{ env.DEPS_CACHE == 'on' && env.VTC_REF != 'feat/402-ci-critical-path' }}

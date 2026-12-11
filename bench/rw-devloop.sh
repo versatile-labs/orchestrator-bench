@@ -62,6 +62,7 @@ rw_warm() {
       shinsoku playwright plan e2e --shards 1 > /dev/null 2>&1 && shinsoku playwright test --shard 0 --cache --out .shinsoku/fill > /dev/null 2>&1 || true
       if [ "$VTC_SELECT" = playwright-coverage ]; then
         shinsoku shadow --base "$(git rev-parse HEAD)" 2>&1 | tail -n 40 || true
+        shinsoku shadow --base "$(git rev-parse HEAD)" 2>&1 | tail -n 40 || true
       fi
       ;;
   esac

@@ -65,9 +65,20 @@ tool_label() {
 
 # rw_chain <name> <sha>...: replays the trees of the commits (of their SUBTREE folder, when the corpus has one) as a
 # linear chain of bench commits in $R and leaves their ids in CH (CH[0] is the root). The configuration files are
-# ignored by git, so a change never contains them.
+# ignored by git, so a change never contains them. A bench commit is a function of its tree and its parent alone (fixed
+# identity and dates, and no chain name in the message), so chains that start at the same real commit share one root:
+# a coverage map recorded on it is an ancestor of every commit the other chains reach, and git finds a merge base
+# where separate roots left unrelated histories.
+rw_replay() {
+  local tree="$1" msg="$2"
+  shift 2
+  GIT_AUTHOR_NAME=bench GIT_AUTHOR_EMAIL=bench@invalid GIT_AUTHOR_DATE=2001-01-01T00:00:00Z \
+    GIT_COMMITTER_NAME=bench GIT_COMMITTER_EMAIL=bench@invalid GIT_COMMITTER_DATE=2001-01-01T00:00:00Z \
+    git -C "$R" commit-tree "$tree" -m "$msg" "$@"
+}
+
 rw_chain() {
-  local name="$1" prev="" id tree s
+  local prev="" id tree s
   shift
   CH=()
   for s in "$@"; do
@@ -77,9 +88,9 @@ rw_chain() {
       tree="$(git -C "$R" rev-parse "$s^{tree}")"
     fi
     if [ -z "$prev" ]; then
-      id="$(git -C "$R" commit-tree "$tree" -m "replay $name root $s")"
+      id="$(rw_replay "$tree" "replay root $s")"
     else
-      id="$(git -C "$R" commit-tree "$tree" -p "$prev" -m "replay $name $s")"
+      id="$(rw_replay "$tree" "replay $s" -p "$prev")"
     fi
     prev="$id"
     CH+=("$id")
@@ -199,12 +210,12 @@ save_caches() {
 
 restore_caches() {
   local tool="$1" tag="$2" d
+  rm -rf "$C/.shinsoku"
   for d in $(cache_dirs "$tool"); do
     rm -rf "$d"
     mkdir -p "$(dirname "$d")"
     cp -a "$WORK/saved-$tool-$tag/$(slot "$d")" "$d"
   done
-  rm -rf "$C/.shinsoku"
 }
 
 rw_keep_run() {

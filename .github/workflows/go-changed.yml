@@ -54,7 +54,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: go-changed-${{ github.ref }}-${{ inputs.cache_state || 'warm' }}
+  group: go-changed-${{ github.ref }}-${{ inputs.cache_state || 'warm' }}-${{ inputs.build || 'off' }}-${{ github.run_id }}
   cancel-in-progress: false
 
 env:

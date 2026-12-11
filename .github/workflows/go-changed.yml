@@ -256,8 +256,8 @@ jobs:
         run: |
           chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
           first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
-          base="$(bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/warm-$CORPUS")"
-          echo "dir=$RUNNER_TEMP/warm-$CORPUS" >> "$GITHUB_OUTPUT"
+          base="$(bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/work/changed")"
+          echo "dir=$RUNNER_TEMP/work/changed" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
       - id: deps
         uses: ./vtc-src/action/deps-cache

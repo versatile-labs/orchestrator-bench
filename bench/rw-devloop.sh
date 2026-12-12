@@ -61,10 +61,10 @@ rw_warm() {
     playwright/vtc)
       shinsoku playwright plan e2e --shards 1 > /dev/null 2>&1 && shinsoku playwright test --shard 0 --cache --out .shinsoku/fill > "$OUT/warm-$2.log" 2>&1 || true
       mkdir -p "$OUT/raw-$2"
-      find "$C/.shinsoku" -name "*.cov" -type d -prune -exec cp -a {} "$OUT/raw-$2/" ";" 2> /dev/null || true
       if [ "$VTC_SELECT" = playwright-coverage ]; then
         shinsoku shadow --base "$(git rev-parse HEAD)" 2>&1 | tail -n 40 || true
         shinsoku shadow --base "$(git rev-parse HEAD)" 2>&1 | tail -n 40 || true
+      find "$C/.shinsoku" -name "*.cov" -type d -prune -exec cp -a {} "$OUT/raw-$2/" ";" 2> /dev/null || true
       fi
       ;;
   esac

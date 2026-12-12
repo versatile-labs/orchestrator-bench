@@ -14,6 +14,10 @@ record_env "go=$(go env GOVERSION)"
 calibrate
 mkdir -p .shinsoku
 cp "$P/plan.json" .shinsoku/plan.json
+if [ "${FIXED_PLAN:-off}" = on ]; then
+  shinsoku plan ci --shards 4 --out "$WORK/own-plan.json" > /dev/null 2>&1 || true
+  jq --arg tool "$(jq -r .identity.tool "$WORK/own-plan.json")" '.identity.tool = $tool' "$ROOT/corpora/go/fixed-plans/$CORPUS.json" > .shinsoku/plan.json
+fi
 pkgs=""
 if natives; then
   pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"

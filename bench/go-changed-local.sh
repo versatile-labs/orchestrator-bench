@@ -23,15 +23,16 @@ for id in "${ids[@]}"; do
   cd "$C"
   git -c advice.detachedHead=false checkout -q "$base"
   for tool in $(measured go vtc); do
-    rm -rf "$WORK/gocache-parent-$tool" "$WORK/xdg-parent-$tool" .shinsoku
+    rm -rf "$WORK/gocache-parent-$tool" "$WORK/gocache-run" "$WORK/xdg-parent-$tool" .shinsoku
     if [ "$tool" = go ]; then
-      GOCACHE="$WORK/gocache-parent-$tool" go test -json ./... > /dev/null 2>&1 || true
+      GOCACHE="$WORK/gocache-run" go test -json ./... > /dev/null 2>&1 || true
     else
       (
         vxtest_on "$WORK/xdg-parent-$tool"
-        GOCACHE="$WORK/gocache-parent-$tool" shinsoku run changed --ui stream > /dev/null 2>&1
+        GOCACHE="$WORK/gocache-run" shinsoku run changed --ui stream > /dev/null 2>&1
       ) || true
     fi
+    [ ! -d "$WORK/gocache-run" ] || mv "$WORK/gocache-run" "$WORK/gocache-parent-$tool"
   done
   rm -rf .shinsoku
   git -c advice.detachedHead=false checkout -q "$COMMIT"

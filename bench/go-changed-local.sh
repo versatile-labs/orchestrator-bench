@@ -52,12 +52,13 @@ for id in "${ids[@]}"; do
           ;;
         vtc)
           (
-            if [ "$kind" = changed-warm ]; then vxtest_on "$WORK/xdg-run"; fi
+            vxtest_on "$WORK/xdg-run"
             measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "change=$id" -- \
               shinsoku run changed --affected --base "$base" --force-selection --ui stream
           ) || true
           runs=(.shinsoku/runs/*/)
           cp -r "${runs[-1]}" "$OUT/chg-vtc-$CORPUS-$scenario-$rep"
+          if [ -x "$TOOLS/vxtest/vxtest" ] && ! grep -aq "engine=vxtest" "$OUT/chg-vtc-$CORPUS-$scenario-$rep/report.json"; then echo "::warning::vtc ran no vxtest in $CORPUS $scenario $rep"; fi
           ;;
       esac
     done

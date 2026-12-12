@@ -20,7 +20,7 @@ run_tool() {
   if [ "$scenario" = cold ]; then
     flags="-count=1"
     export GOCACHE="$WORK/gocache-cold"
-    rm -rf "$GOCACHE"
+    rm -rf "$GOCACHE" "$WORK/xdg-cold"
   else
     export GOCACHE="$WORK/gocache-warm"
   fi
@@ -31,7 +31,7 @@ run_tool() {
       ;;
     vtc)
       (
-        if [ "$scenario" = warm ]; then vxtest_on "$WORK/xdg-warm"; fi
+        vxtest_on "$WORK/xdg-$scenario"
         measure --set "scenario=$scenario" --set tool=vtc --set "rep=$r" --set phase=run -- \
           shinsoku run "$scenario" --ui stream
       ) || true

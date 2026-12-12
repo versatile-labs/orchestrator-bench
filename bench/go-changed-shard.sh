@@ -61,8 +61,12 @@ for id in "${ids[@]}"; do
           sh -c "if [ -n '$pkgs' ]; then go test -json $pkgs; fi > '$OUT/chgk-gocache-$CORPUS-$rep-$I.json'" || true
         ;;
       vtc)
-        measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
-          sh -c "if [ '$hp' != affected ] && [ \"\$(shinsoku inputs $GATE --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi" || true
+        rm -rf "$WORK/xdg-shard"
+        (
+          vxtest_on "$WORK/xdg-shard"
+          measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
+            sh -c "if [ '$hp' != affected ] && [ \"\$(shinsoku inputs $GATE --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skip-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/$I; fi"
+        ) || true
         if [ "$hp" = affected ] && ! grep -qs '"Action"' ".shinsoku/shards/$rep/$I/test.json"; then
           echo empty > "$OUT/chgk-skip-$CORPUS-$rep-$I"
         fi

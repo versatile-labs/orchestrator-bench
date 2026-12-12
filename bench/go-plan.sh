@@ -14,6 +14,7 @@ cd "$C"
 go mod download
 record_env "go=$(go env GOVERSION)"
 calibrate
+vxtest_on "$WORK/xdg-plan"
 GOCACHE="$WORK/gocache-cal" shinsoku run ci --ui stream || true
 for ((r = 1; r <= REPS; r++)); do
   for tool in $(rotate_measured "$r" go vtc); do

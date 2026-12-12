@@ -146,7 +146,9 @@ jobs:
         with:
           name: gochg-tools
           path: ${{ runner.temp }}/tools
-      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+      - run: |
+          chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          [ ! -f "$RUNNER_TEMP/tools/vxtest/vxtest" ] || chmod +x "$RUNNER_TEMP/tools/vxtest/vxtest"
       - run: bench/go-changed-plan.sh "${{ matrix.corpus }}"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -185,6 +187,7 @@ jobs:
           CORPUS: ${{ matrix.corpus }}
         run: |
           chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          [ ! -f "$RUNNER_TEMP/tools/vxtest/vxtest" ] || chmod +x "$RUNNER_TEMP/tools/vxtest/vxtest"
           first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
           bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/deps-$CORPUS" > /dev/null
           echo "dir=$RUNNER_TEMP/deps-$CORPUS" >> "$GITHUB_OUTPUT"
@@ -231,6 +234,7 @@ jobs:
           CORPUS: ${{ matrix.corpus }}
         run: |
           chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          [ ! -f "$RUNNER_TEMP/tools/vxtest/vxtest" ] || chmod +x "$RUNNER_TEMP/tools/vxtest/vxtest"
           first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
           base="$(bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/work/changed")"
           echo "base=$base" >> "$GITHUB_OUTPUT"
@@ -278,6 +282,7 @@ jobs:
           CORPUS: ${{ matrix.corpus }}
         run: |
           chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          [ ! -f "$RUNNER_TEMP/tools/vxtest/vxtest" ] || chmod +x "$RUNNER_TEMP/tools/vxtest/vxtest"
           first="$(awk -v c="$CORPUS" '$1 == c { print $2; exit }' corpora/go/changes.txt)"
           base="$(bench/go-change-prep.sh "$CORPUS" "${first:-fail}" "$RUNNER_TEMP/work/changed")"
           echo "dir=$RUNNER_TEMP/work/changed" >> "$GITHUB_OUTPUT"
@@ -323,6 +328,7 @@ jobs:
           path: ${{ runner.temp }}/work/plan
       - run: |
           chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
+          [ ! -f "$RUNNER_TEMP/tools/vxtest/vxtest" ] || chmod +x "$RUNNER_TEMP/tools/vxtest/vxtest"
       - if: ${{ env.DEPS_CACHE == 'on' && env.VTC_REF != 'feat/402-ci-critical-path' }}
         run: echo "the shard uses versatile-sh/vtc/action/deps-cache by remote ref, as a workflow does, and that ref is feat/402-ci-critical-path; vtc_ref=$VTC_REF differs" >&2 && exit 1
       - id: prep

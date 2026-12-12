@@ -35,8 +35,12 @@ for id in "${ids[@]}"; do
         sh -c "go list ./... > '$P/naive.txt'" ;;
       gocache) measure --set "scenario=$scenario" --set "tool=go test (setup-go cache)" --set "rep=$rep" --set phase=plan --set "change=$id" -- \
         sh -c "go list ./... > '$P/naive-gocache.txt'" ;;
-      vtc) measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=plan --set "change=$id" -- \
-        shinsoku plan "$GATE" --shards 4 "${affected[@]}" --out .shinsoku/plan.json ;;
+      vtc) (
+        rm -rf "$WORK/xdg-plan"
+        vxtest_on "$WORK/xdg-plan"
+        measure --set "scenario=$scenario" --set tool=vtc --set "rep=$rep" --set phase=plan --set "change=$id" -- \
+          shinsoku plan "$GATE" --shards 4 "${affected[@]}" --out .shinsoku/plan.json
+      ) ;;
     esac
   done
   cp .shinsoku/plan.json "$P/plan.json"

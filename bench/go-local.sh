@@ -19,7 +19,7 @@ run_tool() {
   if [ "$scenario" = cold ]; then
     flags="-count=1"
     export GOCACHE="$WORK/gocache-cold"
-    rm -rf "$GOCACHE"
+    rm -rf "$GOCACHE" "${XDG_CACHE_HOME:-$HOME/.cache}/shinsoku" "${XDG_CACHE_HOME:-$HOME/.cache}/vxc"
   else
     export GOCACHE="$WORK/gocache-warm"
   fi

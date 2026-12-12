@@ -6,7 +6,9 @@ Usage: measure --out FILE [--set key=value ...] -- command [args...]
 CPU is read from a dedicated cgroup v2 (cpu.stat usage_usec), so every process the
 command starts is counted, even one that was reparented. Memory is the peak, over
 samples every --interval seconds, of the RSS and the PSS summed over every process
-of that cgroup. Without a usable cgroup (no passwordless sudo, no cgroup v2) it falls
+of that cgroup; rss_mb is the exact cgroup memory.peak when the kernel offers it (rss_method
+memory.peak, which also counts the page cache the command charged), else the larger of the
+sample and the largest waited child's ru_maxrss, and rss_sampled_mb keeps the sample. Without a usable cgroup (no passwordless sudo, no cgroup v2) it falls
 back to getrusage of waited children and a /proc walk of descendants; the line says
 which method was used. The command reads an empty standard input.
 """
@@ -88,6 +90,25 @@ def memory_of(pid):
         return 0, 0
 
 
+def memory_peak_bytes(cg):
+    try:
+        with open(os.path.join(cg, "memory.peak")) as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return 0
+
+
+def enable_memory_controller():
+    root = os.path.join(CGROUP_ROOT, "cgroup.subtree_control")
+    try:
+        with open(root) as f:
+            if "memory" in f.read().split():
+                return
+    except OSError:
+        return
+    sudo("sh", "-c", f"echo +memory > {root}")
+
+
 def cpu_usage_s(cg):
     with open(os.path.join(cg, "cpu.stat")) as f:
         for line in f:
@@ -113,6 +134,7 @@ def main():
         key, _, value = item.partition("=")
         labels[key] = value
 
+    enable_memory_controller()
     cg = make_cgroup()
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     proc = subprocess.Popen(["sh", "-c", 'read -r _; exec "$@"', "measure", *cmd], stdin=subprocess.PIPE)
@@ -154,6 +176,7 @@ def main():
     done.set()
     sampler.join()
 
+    exact = memory_peak_bytes(cg) if method == "cgroup" else 0
     if method == "cgroup":
         cpu = cpu_usage_s(cg)
         deadline = time.monotonic() + 5
@@ -166,12 +189,20 @@ def main():
         if cg:
             sudo("rmdir", cg)
 
+    largest = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024
+    sampled = peak["rss"]
+    if exact:
+        rss_bytes, rss_method = exact, "memory.peak"
+    else:
+        rss_bytes, rss_method = max(sampled, largest), "sampled"
     record = dict(labels)
     record.update(
         {
             "wall_s": round(wall, 3),
             "cpu_s": round(cpu, 3),
-            "rss_mb": round(peak["rss"] / 1048576, 1),
+            "rss_mb": round(rss_bytes / 1048576, 1),
+            "rss_method": rss_method,
+            "rss_sampled_mb": round(sampled / 1048576, 1),
             "pss_mb": round(peak["pss"] / 1048576, 1),
             "exit": code,
             "method": method,

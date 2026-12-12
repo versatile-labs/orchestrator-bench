@@ -28,6 +28,10 @@ run_tool() {
       measure --set "scenario=$scenario" --set "tool=go test" --set "rep=$r" --set phase=run -- \
         sh -c "go test $flags -json ./... > '$OUT/go-$CORPUS-$scenario-$r.json'" || true
       ;;
+    vtcbase)
+      measure --set "scenario=$scenario" --set "tool=vtc main" --set "rep=$r" --set phase=run -- \
+        "$TOOLS/base/shinsoku" run "$scenario" --ui stream || true
+      ;;
     vtc)
       measure --set "scenario=$scenario" --set tool=vtc --set "rep=$r" --set phase=run -- \
         shinsoku run "$scenario" --ui stream || true
@@ -37,15 +41,19 @@ run_tool() {
   esac
 }
 
+arms=(go vtc)
+if [ -n "${BASE_REF:-}" ]; then
+  arms=(go vtcbase vtc)
+fi
 for scenario in warm cold; do
-  for tool in $(measured go vtc); do
+  for tool in $(measured "${arms[@]}"); do
     run_tool "$scenario" "$tool" 0
   done
   rm -f "$RAW.tmp"
   grep -v '"rep": "0"' "$RAW" > "$RAW.tmp" || true
   mv "$RAW.tmp" "$RAW"
   for ((r = 1; r <= REPS; r++)); do
-    for tool in $(rotate_measured "$r" go vtc); do
+    for tool in $(rotate_measured "$r" "${arms[@]}"); do
       run_tool "$scenario" "$tool" "$r"
     done
     parity go --ref "$(ref_or "go/$CORPUS-$scenario" "$OUT/go-$CORPUS-$scenario-$r.json")" --got "$OUT/vtc-$CORPUS-$scenario-$r/steps/*.json" \

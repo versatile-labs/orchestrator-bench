@@ -76,6 +76,10 @@ fill_base() {
     done
     rm -rf "$C/.shinsoku"
     rw_warm "$tool"
+    if [ -d "$C/.shinsoku/playwright-coverage" ]; then
+      mkdir -p "$OUT/coverage-map-$tag"
+      cp -a "$C/.shinsoku/playwright-coverage/." "$OUT/coverage-map-$tag/"
+    fi
     save_caches "$tool" "$tag"
   done
 }
@@ -97,6 +101,7 @@ series() {
     prev="${chain[i - 1]}"
     sc="${na[i - 1]}"
     rw_move "${chain[i]}"
+    git -C "$C" diff --name-only "$prev" "${chain[i]}" > "$OUT/changed-$sc.txt" 2> /dev/null || true
     run_tool "$tool" "$prev" "$OUT/rw-$CORPUS-$sc-$rep-$tool" \
       --set "scenario=$sc" --set "tool=$(tool_label "$tool")" --set "rep=$rep" --set phase=run
   done

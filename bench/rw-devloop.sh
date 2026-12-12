@@ -59,7 +59,9 @@ rw_warm() {
       shinsoku jest run --shard 1/1 --out .shinsoku/fill -- "${cfg[@]}" --cacheDirectory="$WORK/jestcache-vtc" > /dev/null 2>&1 || true
       ;;
     playwright/vtc)
-      shinsoku playwright plan e2e --shards 1 > /dev/null 2>&1 && shinsoku playwright test --shard 0 --cache --out .shinsoku/fill > /dev/null 2>&1 || true
+      shinsoku playwright plan e2e --shards 1 > /dev/null 2>&1 && shinsoku playwright test --shard 0 --cache --out .shinsoku/fill > "$OUT/warm-$2.log" 2>&1 || true
+      mkdir -p "$OUT/raw-$2"
+      cp -a "$C"/.shinsoku/fill*.cov "$OUT/raw-$2/" 2> /dev/null || true
       if [ "$VTC_SELECT" = playwright-coverage ]; then
         shinsoku shadow --base "$(git rev-parse HEAD)" 2>&1 | tail -n 40 || true
         shinsoku shadow --base "$(git rev-parse HEAD)" 2>&1 | tail -n 40 || true
@@ -75,7 +77,7 @@ fill_base() {
       rm -rf "$d"
     done
     rm -rf "$C/.shinsoku"
-    rw_warm "$tool"
+    rw_warm "$tool" "$tag"
     if [ -d "$C/.shinsoku/playwright-coverage" ]; then
       mkdir -p "$OUT/coverage-map-$tag"
       cp -a "$C/.shinsoku/playwright-coverage/." "$OUT/coverage-map-$tag/"
@@ -100,6 +102,10 @@ series() {
   for ((i = 1; i < ${#chain[@]}; i++)); do
     prev="${chain[i - 1]}"
     sc="${na[i - 1]}"
+    if [ -n "${RW_ONLY:-}" ] && [[ " $RW_ONLY " != *" $sc "* ]]; then
+      rw_move "${chain[i]}"
+      continue
+    fi
     rw_move "${chain[i]}"
     git -C "$C" diff --name-only "$prev" "${chain[i]}" > "$OUT/changed-$sc.txt" 2> /dev/null || true
     run_tool "$tool" "$prev" "$OUT/rw-$CORPUS-$sc-$rep-$tool" \
@@ -110,11 +116,14 @@ series() {
 for ((r = 1; r <= REPS; r++)); do
   for tool in $(rotate_all "$r"); do
     series "$tool" "$r" base "edit-1 edit-2 edit-3" "${EDIT[@]}"
-    series "$tool" "$r" base "pull-10" "${PULL[@]}"
-    series "$tool" "$r" pr "pr" "${PR[@]}"
-    series "$tool" "$r" base "switch switch-back" "${SWITCH[@]}"
+    if [ -z "${RW_ONLY:-}" ]; then
+      series "$tool" "$r" base "pull-10" "${PULL[@]}"
+      series "$tool" "$r" pr "pr" "${PR[@]}"
+      series "$tool" "$r" base "switch switch-back" "${SWITCH[@]}"
+    fi
   done
   for sc in edit-1 edit-2 edit-3 pull-10 pr switch switch-back; do
+    if [ -n "${RW_ONLY:-}" ]; then continue; fi
     rw_parity "$sc" "$r" "$OUT/rw-$CORPUS-$sc-$r"
   done
 done

@@ -39,7 +39,7 @@ tools_of() {
       if [ "$FULL" = on ]; then echo "jest-full"; fi
       ;;
     playwright)
-      echo "pw-changed vtc"
+      if [ -n "${RW_ONLY:-}" ]; then echo "vtc"; else echo "pw-changed vtc"; fi
       if [ "$FULL" = on ]; then echo "pw-full"; fi
       ;;
   esac
@@ -279,7 +279,10 @@ run_tool() {
     playwright/vtc)
       rm -rf .shinsoku/rw
       local rc=0
-      "${m[@]}" sh -c "shinsoku playwright plan e2e --shards 1 --since '$base' && shinsoku playwright test --shard 0 --cache --out .shinsoku/rw" || rc=$?
+      "${m[@]}" sh -c "shinsoku playwright plan e2e --shards 1 --since '$base' > '$out.plan.txt' 2>&1; cat '$out.plan.txt'; shinsoku playwright test --shard 0 --cache --out .shinsoku/rw" || rc=$?
+      mkdir -p "$out.cov"
+      cp -a .shinsoku/playwright-coverage/. "$out.cov/" 2> /dev/null || true
+      cp -a .shinsoku/rw/*.cov "$out.cov/" 2> /dev/null || true
       if [ "$rc" -ne 0 ] && [ ! -s .shinsoku/rw/report.json ]; then
         echo "::error::vtc exited $rc and left no report for $out, so the parity below compares nothing"
         fail=1

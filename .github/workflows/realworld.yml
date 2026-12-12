@@ -27,6 +27,10 @@ on:
         type: choice
         options: ["off", playwright-coverage]
         default: "off"
+      only:
+        description: space-separated devloop scenarios to measure (empty measures all); with it only vtc runs and parity is skipped
+        type: string
+        default: ""
       strict:
         description: on fails the job on a parity DIFF (a real suite has flaky tests, so it is only recorded by default)
         type: choice
@@ -49,6 +53,7 @@ env:
   RW_FULL: ${{ inputs.full || 'off' }}
   RW_STRICT: ${{ inputs.strict || 'off' }}
   RW_VTC_SELECT: ${{ inputs.vtc_select || 'off' }}
+  RW_ONLY: ${{ inputs.only || '' }}
 
 jobs:
   setup:

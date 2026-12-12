@@ -23,7 +23,7 @@ ROWS = [("Relógio", "wall_s", "s"), ("CPU", "cpu_s", "s"), ("RAM", "rss_mb", "M
 
 
 def load(paths):
-    measures, parity, balance = [], [], []
+    measures, parity, balance, cal = [], [], [], {}
     for path in paths:
         with open(path) as f:
             for line in f:
@@ -34,12 +34,23 @@ def load(paths):
                 kind = rec.get("kind")
                 if kind is None:
                     measures.append(rec)
+                elif kind == "calibration" and rec.get("wall_s"):
+                    cal[rec["job"]] = rec
                 elif kind in ("parity", "balance"):
                     {"parity": parity, "balance": balance}[kind].append(rec)
-    return measures, parity, balance
+    return measures, parity, balance, cal
 
 
-def per_rep(records):
+def host_factors(cal):
+    by_corpus = defaultdict(list)
+    for rec in cal.values():
+        by_corpus[rec.get("corpus", "")].append(rec["wall_s"])
+    mid = {c: statistics.median(v) for c, v in by_corpus.items()}
+    return {job: rec["wall_s"] / mid[rec.get("corpus", "")] for job, rec in cal.items()}
+
+
+def per_rep(records, factors=None):
+    factors = factors or {}
     phases = defaultdict(list)
     for rec in records:
         phases[rec.get("phase", "run")].append(rec)
@@ -51,7 +62,9 @@ def per_rep(records):
     failed = any(r.get("exit", 0) != 0 for r in records)
     shard_wall = max((r["wall_s"] for r in phases.get("run", [])), default=0.0)
     plan_wall = max((r["wall_s"] for r in phases.get("plan", [])), default=0.0)
-    return {"wall_s": wall, "shard_wall_s": shard_wall, "plan_wall_s": plan_wall, "deps_wall_s": walls.get("deps", 0.0), "restore_wall_s": walls.get("restore", 0.0), "cpu_s": cpu, "rss_mb": rss, "pss_mb": pss, "failed": failed, "jobs": len(records)}
+    norm_shard = max((r["wall_s"] / factors.get(r.get("job"), 1.0) for r in phases.get("run", [])), default=0.0)
+    norm_wall = wall - shard_wall + norm_shard
+    return {"norm_wall_s": norm_wall, "wall_s": wall, "shard_wall_s": shard_wall, "plan_wall_s": plan_wall, "deps_wall_s": walls.get("deps", 0.0), "restore_wall_s": walls.get("restore", 0.0), "cpu_s": cpu, "rss_mb": rss, "pss_mb": pss, "failed": failed, "jobs": len(records)}
 
 
 def parity_of(verdicts):
@@ -76,7 +89,8 @@ def main():
     parser.add_argument("raw", nargs="+")
     args = parser.parse_args()
 
-    measures, parity, balance = load(args.raw)
+    measures, parity, balance, cal = load(args.raw)
+    factors = host_factors(cal)
     groups = defaultdict(lambda: defaultdict(list))
     for rec in measures:
         key = (rec.get("corpus", ""), rec.get("scenario", ""), rec.get("tool", ""))
@@ -94,7 +108,7 @@ def main():
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
     results = []
     for (corpus, scenario, tool), reps in sorted(groups.items()):
-        values = [per_rep(recs) for _, recs in sorted(reps.items())]
+        values = [per_rep(recs, factors) for _, recs in sorted(reps.items())]
         row = {
             "suite": args.suite,
             "tool": tool,
@@ -102,6 +116,9 @@ def main():
             "corpus": corpus,
             "n": len(values),
             "wall_s": round(statistics.median(v["wall_s"] for v in values), 3),
+            "wall_min_s": round(min(v["wall_s"] for v in values), 3),
+            "wall_max_s": round(max(v["wall_s"] for v in values), 3),
+            "norm_wall_s": round(statistics.median(v["norm_wall_s"] for v in values), 3),
             "cpu_s": round(statistics.median(v["cpu_s"] for v in values), 3),
             "slowest_shard_wall_s": round(statistics.median(v["shard_wall_s"] for v in values), 3),
             "plan_wall_s": round(statistics.median(v["plan_wall_s"] for v in values), 3),
@@ -142,7 +159,9 @@ def main():
         lines.append("|---|" + "---:|" * len(names))
         for label, field, unit in ROWS:
             lines.append(f"| {label} | " + " | ".join(f"{tools[t][field]:.1f} {unit}" for t in names) + " |")
+        lines.append("| Relógio mín–máx | " + " | ".join(f"{tools[t]['wall_min_s']:.1f}–{tools[t]['wall_max_s']:.1f} s" for t in names) + " |")
         if scenario.startswith("ci-"):
+            lines.append("| Relógio normalizado pela calibração do host | " + " | ".join(f"{tools[t]['norm_wall_s']:.1f} s" for t in names) + " |")
             lines.append("| Shard mais lento | " + " | ".join(f"{tools[t]['slowest_shard_wall_s']:.1f} s" for t in names) + " |")
         for label, field in (("Job de deps (fora do caminho crítico)", "deps_wall_s"), ("Restauração do cache nos shards", "restore_wall_s")):
             if any(tools[t][field] for t in names):

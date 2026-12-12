@@ -280,7 +280,7 @@ run_tool() {
       if [ "$VTC_SELECT" = playwright-coverage ]; then
         rm -rf .shinsoku/runs
         local rc=0
-        "${m[@]}" shinsoku run check --affected --base "$base" --force-selection --ui stream 2>&1 | tee "$out.run.txt" || rc=$?
+        "${m[@]}" shinsoku run --gate check --affected --base "$base" --force-selection --ui stream 2>&1 | tee "$out.run.txt" || rc=$?
         cp .shinsoku/runs/*/steps/'e2e#01.json' "$out.vtc.json" 2> /dev/null || true
         if [ ! -s "$out.vtc.json" ]; then
           echo "::warning::vtc left no report for $out (run exit $rc or nothing ran)"

@@ -165,7 +165,7 @@ rw_config() {
     go) cp "$ROOT/corpora/go/shinsoku.yml" "$C/shinsoku.yml" ;;
     playwright)
       if [ "$VTC_SELECT" = playwright-coverage ]; then
-        printf 'version: 1\ngates:\n  check:\n    trust: {agreements: 1}\n    steps:\n      - id: e2e\n        run: npx playwright test --project chromium\n        select: playwright-coverage\n        split: {by: playwright, shards: 4, args: ["--project", "chromium"]}\n' > "$C/shinsoku.yml"
+        printf 'version: 1\ngates:\n  check:\n    trust: {agreements: 1}\n    steps:\n      - id: e2e\n        run: npx playwright test --project chromium\n        select: playwright-coverage\n        split: {by: playwright, shards: 1, args: ["--project", "chromium"]}\n' > "$C/shinsoku.yml"
       else
         printf 'version: 1\ngates:\n  check:\n    steps:\n      - id: e2e\n        run: npx playwright test --project chromium\n        split: {by: playwright, shards: 4, args: ["--project", "chromium"]}\n' > "$C/shinsoku.yml"
       fi
@@ -277,6 +277,18 @@ run_tool() {
       "${m[@]}" env PLAYWRIGHT_JSON_OUTPUT_FILE="$out.json" npx playwright test --project=chromium --reporter=json || true
       ;;
     playwright/vtc)
+      if [ "$VTC_SELECT" = playwright-coverage ]; then
+        rm -rf .shinsoku/runs
+        local rc=0
+        "${m[@]}" shinsoku run check --affected --base "$base" --force-selection --ui stream 2>&1 | tee "$out.run.txt" || rc=$?
+        cp .shinsoku/runs/*/steps/'e2e#01.json' "$out.vtc.json" 2> /dev/null || true
+        if [ ! -s "$out.vtc.json" ]; then
+          echo "::warning::vtc left no report for $out (run exit $rc or nothing ran)"
+        fi
+        mkdir -p "$out.cov"
+        cp -a .shinsoku/playwright-coverage/. "$out.cov/" 2> /dev/null || true
+        return 0
+      fi
       rm -rf .shinsoku/rw
       local rc=0
       "${m[@]}" sh -c "shinsoku playwright plan e2e --shards 1 --since '$base' > '$out.plan.txt' 2>&1; cat '$out.plan.txt'; shinsoku playwright test --shard 0 --cache --out .shinsoku/rw" || rc=$?

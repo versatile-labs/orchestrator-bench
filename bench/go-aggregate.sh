@@ -17,7 +17,11 @@ done
 "$ROOT/bin/summarize" --suite go --first realistic --out "$ROOT/results/go.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" \
   --tools "go test,vtc" "$OUT"/raw-go-*.jsonl || fail=1
 baseline_step go "$OUT"/raw-go-*.jsonl || fail=1
-if natives && [ -f "$ROOT/baselines-new/go.json" ]; then
-  "$ROOT/bench/rss-budget.sh" "$ROOT/baselines-new/go.json" "$(cat "$TOOLS/vtc.sha" 2> /dev/null || echo none)" || fail=1
+if natives; then
+  if [ "${RSS_DOCTOR:-off}" = on ] && [ -s "$ROOT/baselines-new/go.json" ]; then
+    jq '.rows |= map(if .tool == "vtc" and .scenario == "cold" then .rss_mb *= 3 else . end)' "$ROOT/baselines-new/go.json" > "$ROOT/baselines-new/go.doctored.json"
+    mv "$ROOT/baselines-new/go.doctored.json" "$ROOT/baselines-new/go.json"
+  fi
+  "$ROOT/bench/rss-budget.sh" "$ROOT/baselines-new/go.json" || fail=1
 fi
 exit "$fail"

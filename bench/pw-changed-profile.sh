@@ -32,13 +32,19 @@ SH
 done
 which time /usr/bin/time
 
+RAW="$OUT/raw-profile.jsonl"
 for ((r = 1; r <= 3; r++)); do
   for ((i = 0; i < K; i++)); do
-    cp .shinsoku/playwright-plan.json .shinsoku/plan.keep
-    PATH="$SHIM:$PATH" SHIM_TAG="native-$r-$i" /usr/bin/time -f "TOTAL native shard=$i user=%U sys=%S wall=%e" -a -o "$OUT/shim.log" \
-      env PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/n-$r-$i.json" npx playwright test --reporter=json "--only-changed=$BASE_REV" "--shard=$((i + 1))/$K" > /dev/null || true
-    PATH="$SHIM:$PATH" SHIM_TAG="vtc-$r-$i" /usr/bin/time -f "TOTAL vtc shard=$i user=%U sys=%S wall=%e" -a -o "$OUT/shim.log" \
+    PATH="$SHIM:$PATH" SHIM_TAG="native-$r-$i" measure --set tool=native --set "rep=$r" --set "shard=$i" --       env PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/n-$r-$i.json" npx playwright test --reporter=json "--only-changed=$BASE_REV" "--shard=$((i + 1))/$K" > /dev/null || true
+    PATH="$SHIM:$PATH" SHIM_TAG="vtc-$r-$i" measure --set tool=vtc --set "rep=$r" --set "shard=$i" -- \
       shinsoku playwright test --shard "$i" --out ".shinsoku/playwright/r$r/$i" > /dev/null || true
+    cp ".shinsoku/playwright/r$r/$i/report.json" "$OUT/v-$r-$i.json" || true
+    cp ".shinsoku/playwright/r$r/$i/list.txt" "$OUT/v-$r-$i.list" || true
   done
 done
-cat "$OUT/shim.log"
+cp .shinsoku/playwright-plan.json "$OUT/plan.json"
+grep -E "^TOTAL|depth=0" "$OUT/shim.log" | head -0
+jq -c '{tool, rep, shard, wall_s, cpu_s, rss_mb}' "$OUT/raw-profile.jsonl" 2> /dev/null || cat "$OUT/raw-profile.jsonl"
+for f in "$OUT"/n-1-*.json "$OUT"/v-1-*.json; do
+  echo "$(basename "$f") tests=$(jq '[.. | objects | select(has("results"))] | length' "$f") workers=$(jq '[.. | objects | select(has("workerIndex")) | .workerIndex] | unique | length' "$f") dur=$(jq '[.. | objects | select(has("duration") and has("workerIndex")) | .duration] | add' "$f")"
+done

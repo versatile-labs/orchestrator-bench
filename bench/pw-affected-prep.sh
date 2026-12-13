@@ -16,7 +16,7 @@ rm -rf "$dest"
 mkdir -p "$dest"
 (cd "$here/corpora/playwright" && git ls-files -z | xargs -0 cp --parents -t "$dest")
 cd "$dest"
-printf 'node_modules/\n.shinsoku/\ntest-results/\nplaywright-report/\nblob-report/\n.nx/\n.nsx/\n.nsx-plan/\n' > .gitignore
+printf 'node_modules/\n.shinsoku/\ntest-results/\nplaywright-report/\nblob-report/\n.nx/\n.nsx/\n.nsx-plan/\n.nxplain/\n' > .gitignore
 cat > nx.json << 'EOF'
 {
   "namedInputs": { "default": ["{projectRoot}/**/*"] },
@@ -71,6 +71,12 @@ for p in p1 p2 p3 p4 p5; do
       "cache": true,
       "inputs": ["default", "^default"],
       "outputs": ["{projectRoot}/.nsx-plan"]
+    },
+    "plain": {
+      "command": "PLAYWRIGHT_JSON_OUTPUT_FILE={projectRoot}/.nxplain/report.json npx playwright test {projectRoot}/ --project=chromium --reporter=json",
+      "cache": true,
+      "inputs": ["default", "^default"],
+      "outputs": ["{projectRoot}/.nxplain"]
     },
     "nsx-shard": {
       "command": "bash \"\$BENCH_ROOT/bench/nsx-pw-target.sh\" shard {projectRoot}",

@@ -26,6 +26,8 @@ unit-like (70 % at 20 ms, 27 % at 100 ms, 3 % at 1 s), and 15 % are slow (20 / 3
 each duration is CPU work (SHA-256 in a loop) and half is sleep, so the corpora neither hide nor
 exaggerate the cost of parallel CPU use. The same mix drives the Go, Jest and Playwright corpora.
 
+The plain Nx arm (`nx (plain affected)`) runs each affected project's `plain` target, the project's own `npx jest` or `npx playwright test` with the Nx cache on. Every Nx arm gets its cache and workspace data inside the workspace (`NX_CACHE_DIRECTORY`, `NX_WORKSPACE_DATA_DIRECTORY` under `.nx/`), so a cold reset empties them: Nx otherwise keeps a user-level cache in `~/.nx` that survives the reset and replays every repetition after the first.
+
 NSXBet's orchestrators have no affected mode of their own. In `jest-affected` and `playwright-affected` each Nx
 project's `test`, `nsx-plan` and `nsx-shard` targets run them (`bench/nsx-jest-target.sh`, `bench/nsx-pw-target.sh`),
 and `nx affected` (Nx `NX_VERSION`, exact, installed in the job) picks the projects a change reaches: the whole

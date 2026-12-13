@@ -26,12 +26,17 @@ for id in src fixture fail; do
   for kind in changed-cold changed-warm; do
     scenario="$kind$SFX"
     for ((r = 1; r <= REPS; r++)); do
-      for tool in $(rotate_measured "$r" native nsx vtc); do
+      for tool in $(rotate_measured "$r" native nx nsx vtc); do
         reset "${kind#changed-}"
         case "$tool" in
           native)
             measure --set "scenario=$scenario" --set "tool=playwright (1 job)" --set "rep=$r" --set phase=run --set "change=$id" -- \
               env PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/paff-pw-$CORPUS-$scenario-$r.json" npx playwright test --reporter=json > /dev/null || true
+            ;;
+          nx)
+            measure --set "scenario=$scenario" --set "tool=nx (plain affected)" --set "rep=$r" --set phase=run --set "change=$id" -- \
+              sh -c "npx nx affected -t plain --base='$BASE_REV' --head=HEAD --outputStyle=static > '$OUT/paff-nx-log-$CORPUS-$scenario-$r.txt' 2>&1" || true
+            plain_reports "$OUT/paff-nxp-$CORPUS-$scenario-$r"
             ;;
           nsx)
             measure --set "scenario=$scenario" --set "tool=nsx (nx affected)" --set "rep=$r" --set phase=run --set "change=$id" -- \
@@ -50,6 +55,8 @@ for id in src fixture fail; do
         --set "scenario=$scenario" --set tool=vtc --set "rep=$r" || fail=1
       reach "$id" vtc "$OUT/paff-vtc-$CORPUS-$scenario-$r.json" || fail=1
       if natives; then
+        parity playwright --failing-only --ref "$ref" --got "$OUT/paff-nxp-$CORPUS-$scenario-$r-*.json" \
+          --set "scenario=$scenario" --set "tool=nx (plain affected)" --set "rep=$r" || fail=1
         parity playwright --failing-only --ref "$ref" --got "$OUT/paff-nsx-$CORPUS-$scenario-$r-*.json" \
           --set "scenario=$scenario" --set "tool=nsx (nx affected)" --set "rep=$r" || fail=1
       fi

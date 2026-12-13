@@ -15,7 +15,7 @@ fi
 # assign <out dir> <shards>: lists the project's tests and writes NSXBet's assignment to <out dir>/assignment.json.
 assign() {
   mkdir -p "$1"
-  npx playwright test --list --reporter=json --project chromium "$dir/" > "$1/list.json"
+  npx playwright test "$dir/" --list --reporter=json --project=chromium > "$1/list.json"
   "$nsx" assign --test-list "$1/list.json" "${timings[@]}" --shards "$2" --project chromium --output-format json > "$1/assignment.json"
 }
 

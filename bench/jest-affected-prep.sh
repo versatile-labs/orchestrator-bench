@@ -15,7 +15,7 @@ export GIT_COMMITTER_NAME=bench GIT_COMMITTER_EMAIL=bench@example.invalid
 rm -rf "$dest"
 "$here/bin/corpus" jest realistic "$dest" > /dev/null
 cd "$dest"
-printf 'node_modules/\n.shinsoku/\n.nx/\n.nsx/\n.nsx-plan/\n.jest-cache/\n' > .gitignore
+printf 'node_modules/\n.shinsoku/\n.nx/\n.nsx/\n.nsx-plan/\n.nxplain/\n.jest-cache/\n' > .gitignore
 cat > jest.config.js << 'EOF'
 module.exports = {
   testEnvironment: "node",
@@ -72,6 +72,12 @@ for t in t1 t2 t3 t4 t5; do
       "cache": true,
       "inputs": ["default", "^default"],
       "outputs": ["{projectRoot}/.nsx-plan"]
+    },
+    "plain": {
+      "command": "mkdir -p {projectRoot}/.nxplain && npx jest --json --outputFile={projectRoot}/.nxplain/report.json {projectRoot}/",
+      "cache": true,
+      "inputs": ["default", "^default"],
+      "outputs": ["{projectRoot}/.nxplain"]
     },
     "nsx-shard": {
       "command": "bash \"\$BENCH_ROOT/bench/nsx-jest-target.sh\" shard {projectRoot}",

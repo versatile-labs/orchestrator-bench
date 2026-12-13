@@ -10,6 +10,7 @@ C="$WORK/$CORPUS"
 STORE="${XDG_CACHE_HOME:-$HOME/.cache}/shinsoku/results"
 NX_VERSION="${NX_VERSION:-24.1.1}"
 NSX="$C/node_modules/.bin/playwright-orchestrator"
+export NX_CACHE_DIRECTORY="$C/.nx/cache" NX_WORKSPACE_DATA_DIRECTORY="$C/.nx/workspace-data"
 export NX_DAEMON=false NX_NO_CLOUD=true NX_TUI=false BENCH_ROOT="$ROOT" NSX STORE NX_VERSION
 # shellcheck source=bench/pw-affected-reach.sh
 . "$ROOT/bench/pw-affected-reach.sh"
@@ -53,26 +54,27 @@ nx_reach() {
 # BENCH_TOOLS=all, Nx runs the target on every project, filling its cache. The base is the same for every change.
 fill_base() {
   git -c advice.detachedHead=false checkout -q "$BASE_REV"
-  rm -rf "$STORE" .shinsoku .nx test-results tests/*/.nsx
+  rm -rf "$STORE" .shinsoku .nx test-results tests/*/.nsx tests/*/.nxplain
   shinsoku playwright plan e2e --shards 1 --level file > /dev/null 2>&1 || true
   shinsoku playwright test --shard 0 --cache --out .shinsoku/fill > /dev/null 2>&1 || true
   shinsoku playwright times merge .shinsoku/fill --out "$WORK/pw-times.json" || true
   if natives && [ -n "${1:-}" ]; then
     npx nx run-many -t "$1" --outputStyle=static > /dev/null 2>&1 || true
+    npx nx run-many -t plain --outputStyle=static > /dev/null 2>&1 || true
   fi
   mkdir -p "$STORE" .nx
   rm -rf "$WORK/store-base" "$WORK/nx-base"
   cp -a "$STORE" "$WORK/store-base"
   cp -a .nx "$WORK/nx-base"
   echo "base fill: vtc result store $(find "$STORE" -type f | wc -l) entries, nx cache $(find .nx -type f | wc -l) files" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-  rm -rf .shinsoku test-results tests/*/.nsx
+  rm -rf .shinsoku test-results tests/*/.nsx tests/*/.nxplain
   git -c advice.detachedHead=false checkout -q "$COMMIT"
 }
 
 # reset <cold|warm>: cold is a fresh runner (no vtc store, no Nx cache); warm restores both from the base fill. vtc's
 # timings from the base run stay in place either way, as the previous CI run's would.
 reset() {
-  rm -rf "$STORE" .shinsoku .nx test-results tests/*/.nsx
+  rm -rf "$STORE" .shinsoku .nx test-results tests/*/.nsx tests/*/.nxplain
   mkdir -p .shinsoku
   cp "$WORK/pw-times.json" .shinsoku/playwright-times.json 2> /dev/null || true
   if [ "$1" = warm ]; then
@@ -89,6 +91,16 @@ nsx_reports() {
     [ -f "$f" ] || continue
     p="$(basename "$(dirname "$(dirname "$f")")")"
     cp "$f" "$1-$p-$(basename "$f")"
+  done
+}
+
+# plain_reports <dest prefix>: copies the report each project's plain Nx target left.
+plain_reports() {
+  local f p
+  for f in tests/*/.nxplain/report.json; do
+    [ -f "$f" ] || continue
+    p="$(basename "$(dirname "$(dirname "$f")")")"
+    cp "$f" "$1-$p-report.json"
   done
 }
 

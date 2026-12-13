@@ -25,12 +25,17 @@ for id in src fixture fail; do
   for kind in changed-cold changed-warm; do
     scenario="$kind$SFX"
     for ((r = 1; r <= REPS; r++)); do
-      for tool in $(rotate_measured "$r" jest nsx vtc); do
+      for tool in $(rotate_measured "$r" jest nx nsx vtc); do
         reset "${kind#changed-}"
         case "$tool" in
           jest)
             measure --set "scenario=$scenario" --set tool=jest --set "rep=$r" --set phase=run --set "change=$id" -- \
               npx jest --json --outputFile="$OUT/jaff-jest-$CORPUS-$scenario-$r.json" || true
+            ;;
+          nx)
+            measure --set "scenario=$scenario" --set "tool=nx (plain affected)" --set "rep=$r" --set phase=run --set "change=$id" -- \
+              sh -c "npx nx affected -t plain --base='$BASE_REV' --head=HEAD --outputStyle=static > '$OUT/jaff-nx-log-$CORPUS-$scenario-$r.txt' 2>&1" || true
+            plain_reports "$OUT/jaff-nxp-$CORPUS-$scenario-$r"
             ;;
           nsx)
             measure --set "scenario=$scenario" --set "tool=nsx (nx affected)" --set "rep=$r" --set phase=run --set "change=$id" -- \
@@ -53,6 +58,8 @@ for id in src fixture fail; do
         reach "$id" vtc "$OUT/jaff-vtc-$CORPUS-$scenario-$r"/report-*.json || fail=1
       fi
       if natives; then
+        parity jest --failing-only --root "$C" --ref "$ref" --got "$OUT/jaff-nxp-$CORPUS-$scenario-$r-*.json" \
+          --set "scenario=$scenario" --set "tool=nx (plain affected)" --set "rep=$r" || fail=1
         parity jest --failing-only --root "$C" --ref "$ref" --got "$OUT/jaff-nsx-$CORPUS-$scenario-$r-*.json" \
           --set "scenario=$scenario" --set "tool=nsx (nx affected)" --set "rep=$r" || fail=1
       fi

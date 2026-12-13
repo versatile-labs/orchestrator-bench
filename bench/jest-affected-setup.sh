@@ -9,6 +9,7 @@ SUITE=jest CORPUS=realistic
 C="$WORK/$CORPUS"
 STORE="${XDG_CACHE_HOME:-$HOME/.cache}/shinsoku/results"
 NX_VERSION="${NX_VERSION:-24.1.1}"
+export NX_CACHE_DIRECTORY="$C/.nx/cache" NX_WORKSPACE_DATA_DIRECTORY="$C/.nx/workspace-data"
 export NX_DAEMON=false NX_NO_CLOUD=true NX_TUI=false BENCH_ROOT="$ROOT"
 if natives; then
   (cd "$ROOT/tools/nsx-jest" && npm ci --ignore-scripts --no-audit --no-fund)
@@ -61,11 +62,12 @@ nx_reach() {
 # is the same for every change.
 fill_base() {
   git -c advice.detachedHead=false checkout -q "$BASE_REV"
-  rm -rf "$STORE" .shinsoku .nx .jest-cache packages/*/.nsx
+  rm -rf "$STORE" .shinsoku .nx .jest-cache packages/*/.nsx packages/*/.nxplain
   shinsoku jest run --shard 1/1 --out .shinsoku/fill > /dev/null 2>&1 || true
   shinsoku jest times merge .shinsoku/fill/* --out "$WORK/jest-times.json" || true
   if natives && [ -n "${1:-}" ]; then
     npx nx run-many -t "$1" --outputStyle=static > /dev/null 2>&1 || true
+    npx nx run-many -t plain --outputStyle=static > /dev/null 2>&1 || true
   fi
   mkdir -p "$STORE" .nx .jest-cache
   rm -rf "$WORK/store-base" "$WORK/nx-base" "$WORK/jestcache-base"
@@ -73,14 +75,14 @@ fill_base() {
   cp -a .nx "$WORK/nx-base"
   cp -a .jest-cache "$WORK/jestcache-base"
   echo "base fill: vtc result store $(find "$STORE" -type f | wc -l) entries, nx cache $(find .nx -type f | wc -l) files" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-  rm -rf .shinsoku packages/*/.nsx
+  rm -rf .shinsoku packages/*/.nsx packages/*/.nxplain
   git -c advice.detachedHead=false checkout -q "$COMMIT"
 }
 
 # reset <cold|warm>: cold is a fresh runner (no vtc store, no Nx cache, no Jest cache); warm restores the three from
 # the base fill.
 reset() {
-  rm -rf "$STORE" .shinsoku .nx .jest-cache packages/*/.nsx
+  rm -rf "$STORE" .shinsoku .nx .jest-cache packages/*/.nsx packages/*/.nxplain
   if [ "$1" = warm ]; then
     mkdir -p "$(dirname "$STORE")"
     cp -a "$WORK/store-base" "$STORE"
@@ -104,6 +106,16 @@ nsx_reports() {
     [ -f "$f" ] || continue
     p="$(basename "$(dirname "$(dirname "$f")")")"
     cp "$f" "$1-$p-$(basename "$f")"
+  done
+}
+
+# plain_reports <dest prefix>: copies the report each project's plain Nx target left.
+plain_reports() {
+  local f p
+  for f in packages/*/.nxplain/report.json; do
+    [ -f "$f" ] || continue
+    p="$(basename "$(dirname "$(dirname "$f")")")"
+    cp "$f" "$1-$p-report.json"
   done
 }
 

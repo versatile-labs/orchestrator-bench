@@ -25,7 +25,8 @@ for real in npx node git; do
 #!/bin/sh
 D="\$(dirname "\$0")"
 P="\$(printf '%s' "\$PATH" | sed "s|\$D:||")"
-exec env PATH="\$P" /usr/bin/time -f "SHIM tag=\${SHIM_TAG:-} depth=\${SHIM_DEPTH:-0} user=%U sys=%S wall=%e rss=%MKB cmd=$real \$*" -a -o "$OUT/shim.log" env SHIM_DEPTH=\$(( \${SHIM_DEPTH:-0} + 1 )) PATH="\$D:\$P" $real "\$@"
+R="\$(PATH="\$P" command -v $real)"
+exec /usr/bin/time -f "SHIM tag=\${SHIM_TAG:-} depth=\${SHIM_DEPTH:-0} user=%U sys=%S wall=%e rss=%MKB cmd=$real \$*" -a -o "$OUT/shim.log" env SHIM_DEPTH=\$(( \${SHIM_DEPTH:-0} + 1 )) "\$R" "\$@"
 SH
   chmod +x "$SHIM/$real"
 done

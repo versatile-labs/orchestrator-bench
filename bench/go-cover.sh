@@ -41,7 +41,7 @@ for ((r = 1; r <= REPS; r++)); do
   [ -d "$WORK/xdg-$r-vxtest/shinsoku/vxtest" ] && vx=$(find "$WORK/xdg-$r-vxtest/shinsoku/vxtest" -type f | wc -l)
   gx=0
   [ -d "$WORK/xdg-$r-go/shinsoku/vxtest" ] && gx=$(find "$WORK/xdg-$r-go/shinsoku/vxtest" -type f | wc -l)
-  fb=$(grep -l "running go test" "$OUT"/vxtest/r"$r"/*/test.log 2> /dev/null | wc -l)
+  fb=$({ grep -l "running go test" "$OUT"/vxtest/r"$r"/*/test.log 2> /dev/null || true; } | wc -l)
   echo "rep $r: shards of the vxtest run that fell back to go test: $fb of 4"
   if [ "$fb" -ne 0 ]; then status=1; fi
   echo "rep $r: vxtest cache files after the vxtest run $vx, after the go run $gx"

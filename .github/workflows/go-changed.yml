@@ -22,6 +22,15 @@ on:
         type: choice
         options: ["on", "off"]
         default: "on"
+      gc_arm:
+        description: Experiment arm for vtc's GOGC and GOMEMLIMIT (VTC_EXP_GC); empty is the current behaviour
+        default: ""
+      p_factor:
+        description: Experiment, -p as this multiple of GOMAXPROCS (VTC_EXP_PFACTOR); empty is the current behaviour
+        default: ""
+      cpu_arm:
+        description: Experiment, auto sets -cpu of the test binaries to CPUs over the concurrent binaries (VTC_EXP_CPU); empty is the current behaviour
+        default: ""
       profile:
         description: on adds one unmeasured run per warm case with vtc's CPU profile, its trace and every process it starts (strace), uploaded with the local job
         type: choice
@@ -49,7 +58,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: go-changed-${{ github.ref }}-${{ inputs.cache_state || 'warm' }}
+  group: go-changed-${{ github.ref }}-${{ inputs.cache_state || 'warm' }}-${{ inputs.gc_arm }}-${{ inputs.p_factor }}-${{ inputs.cpu_arm }}
   cancel-in-progress: false
 
 env:
@@ -63,6 +72,9 @@ env:
   RESULTS_CACHE: ${{ inputs.results_cache || 'off' }}
   CACHE_STATE: ${{ inputs.cache_state || 'warm' }}
   CACHE_SALT: ${{ inputs.cache_state == 'miss' && format('miss-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  VTC_EXP_GC: ${{ inputs.gc_arm || '' }}
+  VTC_EXP_PFACTOR: ${{ inputs.p_factor || '' }}
+  VTC_EXP_CPU: ${{ inputs.cpu_arm || '' }}
   VTC_GATE: ${{ inputs.results_cache == 'on' && 'changed' || 'ci-changed' }}
 
 jobs:

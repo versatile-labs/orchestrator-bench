@@ -20,6 +20,15 @@ on:
       shard_args:
         description: Extra words for shinsoku test --shard in the ci-k4 shards, for example --workers 8
         default: ""
+      gc_arm:
+        description: Experiment arm for vtc's GOGC and GOMEMLIMIT (VTC_EXP_GC); empty is the current behaviour
+        default: ""
+      p_factor:
+        description: Experiment, -p as this multiple of GOMAXPROCS (VTC_EXP_PFACTOR); empty is the current behaviour
+        default: ""
+      cpu_arm:
+        description: Experiment, auto sets -cpu of the test binaries to CPUs over the concurrent binaries (VTC_EXP_CPU); empty is the current behaviour
+        default: ""
       doctor_rss:
         description: on triples vtc cold peak memory in the measured rows before the memory budget runs, to prove that the budget fails
         type: choice
@@ -37,7 +46,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: go-${{ github.ref }}
+  group: go-${{ github.ref }}-${{ inputs.gc_arm }}-${{ inputs.p_factor }}-${{ inputs.cpu_arm }}
   cancel-in-progress: false
 
 env:
@@ -48,6 +57,9 @@ env:
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
   PROFILE: ${{ inputs.profile || 'off' }}
   SHARD_ARGS: ${{ inputs.shard_args || '' }}
+  VTC_EXP_GC: ${{ inputs.gc_arm || '' }}
+  VTC_EXP_PFACTOR: ${{ inputs.p_factor || '' }}
+  VTC_EXP_CPU: ${{ inputs.cpu_arm || '' }}
 
 jobs:
   setup:

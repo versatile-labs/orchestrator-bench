@@ -17,6 +17,9 @@ on:
       corpora:
         description: JSON list of corpora (realistic, cobra, echo, gen300)
         default: '["realistic"]'
+      shard_args:
+        description: Extra words for shinsoku test --shard in the ci-k4 shards, for example --workers 8
+        default: ""
       doctor_rss:
         description: on triples vtc cold peak memory in the measured rows before the memory budget runs, to prove that the budget fails
         type: choice
@@ -44,6 +47,7 @@ env:
   BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
   PROFILE: ${{ inputs.profile || 'off' }}
+  SHARD_ARGS: ${{ inputs.shard_args || '' }}
 
 jobs:
   setup:

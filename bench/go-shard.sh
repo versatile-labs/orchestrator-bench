@@ -29,7 +29,7 @@ for ((r = 1; r <= REPS; r++)); do
         ;;
       vtc)
         measure --set scenario=ci-k4 --set tool=vtc --set "rep=$r" --set phase=run --set "shard=$I" -- \
-          shinsoku test --shard "$I" --out ".shinsoku/shards/r$r/$I" || true
+          shinsoku test --shard "$I" ${SHARD_ARGS:-} --out ".shinsoku/shards/r$r/$I" || true
         mkdir -p "$OUT/vtc-$CORPUS-r$r"
         cp -r ".shinsoku/shards/r$r/$I" "$OUT/vtc-$CORPUS-r$r/$I"
         ;;

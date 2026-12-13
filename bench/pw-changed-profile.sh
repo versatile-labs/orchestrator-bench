@@ -48,3 +48,22 @@ jq -c '{tool, rep, shard, wall_s, cpu_s, rss_mb}' "$OUT/raw-profile.jsonl" 2> /d
 for f in "$OUT"/n-1-*.json "$OUT"/v-1-*.json; do
   echo "$(basename "$f") tests=$(jq '[.. | objects | select(has("results"))] | length' "$f") workers=$(jq '[.. | objects | select(has("workerIndex")) | .workerIndex] | unique | length' "$f") dur=$(jq '[.. | objects | select(has("duration") and has("workerIndex")) | .duration] | add' "$f")"
 done
+
+RAW="$OUT/raw-variants.jsonl"
+declare -A V=(
+  [base]="--reporter=json,junit,line"
+  [json]="--reporter=json"
+  [json-w1]="--reporter=json --workers=1"
+  [base-w1]="--reporter=json,junit,line --workers=1"
+)
+for ((r = 1; r <= 5; r++)); do
+  for name in "${!V[@]}"; do
+    for ((i = 0; i < K; i++)); do
+      # shellcheck disable=SC2086
+      measure --set tool=variant --set "variant=$name" --set "rep=$r" --set "shard=$i" -- \
+        env PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/x.json" PLAYWRIGHT_JUNIT_OUTPUT_FILE="$OUT/x.xml" npx playwright test --test-list "$OUT/v-1-$i.list" ${V[$name]} > /dev/null || true
+    done
+  done
+done
+jq -s -r 'group_by(.variant)[] | "\(.[0].variant) cpu=\(map(.cpu_s)|add/ (length/4)) wall=\(map(.wall_s)|add/(length/4))"' "$OUT/raw-variants.jsonl"
+jq -s -r 'group_by(.variant, .shard)[] | "\(.[0].variant) shard=\(.[0].shard) cpu=\(map(.cpu_s)|add/length) wall=\(map(.wall_s)|add/length)"' "$OUT/raw-variants.jsonl"

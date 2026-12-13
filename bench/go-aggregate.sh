@@ -17,4 +17,7 @@ done
 "$ROOT/bin/summarize" --suite go --first realistic --out "$ROOT/results/go.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" \
   --tools "go test,vtc" "$OUT"/raw-go-*.jsonl || fail=1
 baseline_step go "$OUT"/raw-go-*.jsonl || fail=1
+if natives && [ -f "$ROOT/baselines-new/go.json" ]; then
+  "$ROOT/bench/rss-budget.sh" "$ROOT/baselines-new/go.json" "$(cat "$TOOLS/vtc.sha" 2> /dev/null || echo none)" || fail=1
+fi
 exit "$fail"

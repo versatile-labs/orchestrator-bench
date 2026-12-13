@@ -34,6 +34,11 @@ on:
         type: choice
         options: ["off", "on"]
         default: "off"
+      engine_cache:
+        description: cold clears the vxtest engine cache before every repetition; restored keeps it between repetitions, as a CI cache restore would
+        type: choice
+        options: [cold, restored]
+        default: cold
       profile:
         description: on adds one unmeasured run per warm case with vtc's CPU profile, its trace and every process it starts (strace), uploaded with the local job
         type: choice
@@ -53,6 +58,7 @@ env:
   GO_VERSION: "1.27.3"
   GOTOOLCHAIN: local
   REPS: ${{ inputs.reps || '3' }}
+  ENGINE_CACHE: ${{ inputs.engine_cache || 'cold' }}
   BENCH_TOOLS: ${{ inputs.tools || 'vtc' }}
   VTC_REF: ${{ inputs.vtc_ref || 'main' }}
   PROFILE: ${{ inputs.profile || 'off' }}

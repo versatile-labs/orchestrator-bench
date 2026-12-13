@@ -22,13 +22,20 @@ for ((r = 1; r <= REPS; r++)); do
   for tool in $(rotate_measured "$r" go vtc); do
     export GOCACHE="$WORK/gocache-$r-$tool"
     rm -rf "$GOCACHE"
+    if [ "${ENGINE_CACHE:-cold}" = restored ]; then
+      export XDG_CACHE_HOME="$WORK/xdg-kept-$tool"
+    else
+      export XDG_CACHE_HOME="$WORK/xdg-$r-$tool"
+      rm -rf "$XDG_CACHE_HOME"
+    fi
+    mkdir -p "$XDG_CACHE_HOME"
     case "$tool" in
       go)
-        measure --set scenario=ci-k4 --set "tool=go test" --set "rep=$r" --set phase=run --set "shard=$I" -- \
+        measure --set scenario=ci-k4 --set "engine_cache=${ENGINE_CACHE:-cold}" --set "tool=go test" --set "rep=$r" --set phase=run --set "shard=$I" -- \
           sh -c "if [ -n '$pkgs' ]; then go test -count=1 -timeout=0 -json $pkgs; fi > '$OUT/naive-$CORPUS-$r-$I.json'" || true
         ;;
       vtc)
-        measure --set scenario=ci-k4 --set tool=vtc --set "rep=$r" --set phase=run --set "shard=$I" -- \
+        measure --set scenario=ci-k4 --set "engine_cache=${ENGINE_CACHE:-cold}" --set tool=vtc --set "rep=$r" --set phase=run --set "shard=$I" -- \
           shinsoku test --shard "$I" ${SHARD_ARGS:-} --out ".shinsoku/shards/r$r/$I" || true
         mkdir -p "$OUT/vtc-$CORPUS-r$r"
         cp -r ".shinsoku/shards/r$r/$I" "$OUT/vtc-$CORPUS-r$r/$I"

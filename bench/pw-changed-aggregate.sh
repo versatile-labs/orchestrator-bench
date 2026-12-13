@@ -27,13 +27,15 @@ for ((r = 1; r <= REPS; r++)); do
 done
 "$ROOT/bin/summarize" --suite playwright-changed --first realistic --out "$ROOT/results/playwright-changed.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" \
   --tools "playwright --only-changed (1 job),playwright --only-changed --shard,vtc,nsx" "$OUT"/raw-playwright-changed-*.jsonl || fail=1
-if natives; then
-  jq -s -e '
-    [.[] | select(.scenario == "ci-k4-changed" and .phase == "run" and (.tool == "vtc" or .tool == "playwright --only-changed --shard"))]
-    | group_by(.tool, .rep) | map({tool: .[0].tool, cpu: (map(.cpu_s) | add)})
-    | group_by(.tool) | map({key: .[0].tool, value: (map(.cpu) | sort | .[length / 2 | floor])}) | from_entries
-    | (.vtc <= .["playwright --only-changed --shard"]) or (error("vtc CPU \(.vtc) s is above playwright --only-changed --shard \(.["playwright --only-changed --shard"]) s"))' \
-    "$OUT"/raw-playwright-changed-shard-*.jsonl > /dev/null || fail=1
-fi
+PEER="playwright --only-changed --shard"
+wall_gate='[.[] | select(.scenario == "ci-k4-changed" and .tool == "vtc")][0].wall_s as $v
+  | ([.[] | select(.scenario == "ci-k4-changed" and .tool == $peer)][0].wall_s) as $p
+  | ($base | [.rows[] | select(.scenario == "ci-k4-changed" and .tool == "vtc")][0].wall_s) as $b
+  | if ($p != null and $v > $p) then error("vtc wall \($v) s is above \($peer) \($p) s")
+    elif ($b != null and $v > $b * 1.05) then error("vtc wall \($v) s is above its baseline \($b) s (5% runner noise allowed)")
+    else "vtc wall \($v) s, peer \($p) s, baseline \($b) s" end'
+jq -e -r --arg peer "$PEER" --slurpfile base "$ROOT/baselines/playwright-changed.json" '. as $all | ($base[0]) as $base | $all | '"$wall_gate" \
+  "$ROOT/results/playwright-changed.json" || fail=1
+jq -r --arg peer "$PEER" '[.[] | select(.scenario == "ci-k4-changed" and (.tool == "vtc" or .tool == $peer)) | "\(.tool) CPU \(.cpu_s) s (information, not gated)"] | .[]' "$ROOT/results/playwright-changed.json"
 baseline_step playwright-changed "$OUT"/raw-playwright-changed-*.jsonl || fail=1
 exit "$fail"

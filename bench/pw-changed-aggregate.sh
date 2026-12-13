@@ -27,5 +27,13 @@ for ((r = 1; r <= REPS; r++)); do
 done
 "$ROOT/bin/summarize" --suite playwright-changed --first realistic --out "$ROOT/results/playwright-changed.json" --markdown "${GITHUB_STEP_SUMMARY:-/dev/stdout}" \
   --tools "playwright --only-changed (1 job),playwright --only-changed --shard,vtc,nsx" "$OUT"/raw-playwright-changed-*.jsonl || fail=1
+if natives; then
+  jq -s -e '
+    [.[] | select(.scenario == "ci-k4-changed" and .phase == "run" and (.tool == "vtc" or .tool == "playwright --only-changed --shard"))]
+    | group_by(.tool, .rep) | map({tool: .[0].tool, cpu: (map(.cpu_s) | add)})
+    | group_by(.tool) | map({key: .[0].tool, value: (map(.cpu) | sort | .[length / 2 | floor])}) | from_entries
+    | (.vtc <= .["playwright --only-changed --shard"]) or (error("vtc CPU \(.vtc) s is above playwright --only-changed --shard \(.["playwright --only-changed --shard"]) s"))' \
+    "$OUT"/raw-playwright-changed-shard-*.jsonl > /dev/null || fail=1
+fi
 baseline_step playwright-changed "$OUT"/raw-playwright-changed-*.jsonl || fail=1
 exit "$fail"

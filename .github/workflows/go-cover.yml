@@ -12,6 +12,9 @@ on:
       corpus:
         description: realistic, cobra, echo or gen300
         default: realistic
+      cover:
+        description: on runs the shards with --cover, off without
+        default: "on"
 
 permissions:
   contents: read
@@ -39,6 +42,7 @@ jobs:
           bin/gen-tarball "$RUNNER_TEMP/tools/gen300.tgz" -n 300 -mix skewed
       - env:
           CORPUS: ${{ inputs.corpus || 'realistic' }}
+          COVER: ${{ inputs.cover || 'on' }}
         run: bench/go-cover.sh "$CORPUS"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

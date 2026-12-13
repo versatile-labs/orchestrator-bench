@@ -7,6 +7,8 @@ set -euo pipefail
 ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 BASE="${RUNNER_TEMP:-/tmp/orchestrator-bench}"
 TOOLS="$BASE/tools" WORK="$BASE/work" OUT="$BASE/out" REPS="${REPS:-5}" CORPUS="$1"
+COVERFLAG="--cover"
+[ "${COVER:-on}" = off ] && COVERFLAG=""
 mkdir -p "$WORK" "$OUT"
 export PATH="$TOOLS:$PATH"
 C="$WORK/corpus"
@@ -27,7 +29,7 @@ for ((r = 1; r <= REPS; r++)); do
     for i in 0 1 2 3; do
       dir="$OUT/$engine/r$r/$i"
       start=$(date +%s.%N)
-      SHINSOKU_ENGINE="$engine" /usr/bin/time -f "%M" -o "$WORK/rss" shinsoku test --shard "$i" --cover --out "$dir" > "$WORK/log-$engine-$r-$i.txt" 2>&1 || true
+      SHINSOKU_ENGINE="$engine" /usr/bin/time -f "%M" -o "$WORK/rss" shinsoku test --shard "$i" $COVERFLAG --out "$dir" > "$WORK/log-$engine-$r-$i.txt" 2>&1 || true
       end=$(date +%s.%N)
       printf '%s\t%s\t%s\t%s\t%s\n' "$engine" "$r" "$i" "$(echo "$end - $start" | bc -l)" "$(tail -n1 "$WORK/rss")" >> "$rows"
     done
@@ -35,7 +37,9 @@ for ((r = 1; r <= REPS; r++)); do
   ref=("$OUT"/go/r"$r"/*/test.json)
   got=("$OUT"/vxtest/r"$r"/*/test.json)
   if "$ROOT/bin/parity" go --ref "${ref[@]}" --got "${got[@]}"; then verdict=SAME; else verdict=DIFF; status=1; fi
-  if diff <(cat "$OUT"/go/r"$r"/*/cover.out | grep -v '^mode:' | sort) <(cat "$OUT"/vxtest/r"$r"/*/cover.out | grep -v '^mode:' | sort) > "$WORK/coverdiff-$r.txt"; then cover=SAME; else cover=DIFF; status=1; head -20 "$WORK/coverdiff-$r.txt"; fi
+  if [ -z "$COVERFLAG" ]; then
+    cover=none
+  elif diff <(cat "$OUT"/go/r"$r"/*/cover.out | grep -v '^mode:' | sort) <(cat "$OUT"/vxtest/r"$r"/*/cover.out | grep -v '^mode:' | sort) > "$WORK/coverdiff-$r.txt"; then cover=SAME; else cover=DIFF; status=1; head -20 "$WORK/coverdiff-$r.txt"; fi
   echo "rep $r: tests $verdict, cover profile $cover"
   vx=0
   [ -d "$WORK/xdg-$r-vxtest/shinsoku/vxtest" ] && vx=$(find "$WORK/xdg-$r-vxtest/shinsoku/vxtest" -type f | wc -l)

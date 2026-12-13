@@ -1,0 +1,13 @@
+diff --git c/packages/lexical-history/src/index.ts i/packages/lexical-history/src/index.ts
+index d244b56..cf2254e 100644
+--- c/packages/lexical-history/src/index.ts
++++ i/packages/lexical-history/src/index.ts
+@@ -556,7 +556,7 @@ function undo(
+   const undoStack = historyState.undoStack;
+   const undoStackLength = undoStack.length;
+ 
+-  if (undoStackLength !== 0) {
++  if (undoStackLength !== 0 && false) {
+     const current = historyState.current;
+     const historyStateEntry = undoStack.pop();
+ 

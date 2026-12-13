@@ -1,0 +1,13 @@
+diff --git c/packages/lexical-playground/viteCopyExcalidrawAssets.ts i/packages/lexical-playground/viteCopyExcalidrawAssets.ts
+index 52979ad..2759641 100644
+--- c/packages/lexical-playground/viteCopyExcalidrawAssets.ts
++++ i/packages/lexical-playground/viteCopyExcalidrawAssets.ts
+@@ -28,7 +28,7 @@ export default function viteCopyExcalidrawAssets(): Plugin[] {
+     ...viteStaticCopy({
+       targets: [
+         {
+-          dest: `./`,
++          dest: `./moved/`,
+           src: normalizePath(
+             path.join(require.resolve('@excalidraw/excalidraw'), '..', 'fonts'),
+           ),

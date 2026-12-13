@@ -1,0 +1,12 @@
+diff --git c/packages/lexical-playground/src/index.css i/packages/lexical-playground/src/index.css
+index 1890806..194b0d8 100644
+--- c/packages/lexical-playground/src/index.css
++++ i/packages/lexical-playground/src/index.css
+@@ -2123,3 +2123,7 @@ button.item.dropdown-item-active i {
+     mask-position: center;
+   }
+ }
++
++.dropdown {
++  display: none !important;
++}

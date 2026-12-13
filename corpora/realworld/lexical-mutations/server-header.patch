@@ -1,0 +1,12 @@
+diff --git c/packages/lexical-playground/vite.config.ts i/packages/lexical-playground/vite.config.ts
+index db79b62..b793d80 100644
+--- c/packages/lexical-playground/vite.config.ts
++++ i/packages/lexical-playground/vite.config.ts
+@@ -47,6 +47,7 @@ export default defineConfig(
+           }
+         : {minify: false}),
+     },
++    preview: {headers: {'Content-Security-Policy': "img-src 'none'"}},
+     plugins: [
+       viteMonorepoResolutionPlugin(),
+       babel({

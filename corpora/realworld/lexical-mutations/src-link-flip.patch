@@ -1,0 +1,15 @@
+diff --git c/packages/lexical-playground/src/plugins/FloatingLinkEditorPlugin/index.tsx i/packages/lexical-playground/src/plugins/FloatingLinkEditorPlugin/index.tsx
+index 04bf33c..5e186df 100644
+--- c/packages/lexical-playground/src/plugins/FloatingLinkEditorPlugin/index.tsx
++++ i/packages/lexical-playground/src/plugins/FloatingLinkEditorPlugin/index.tsx
+@@ -261,10 +261,6 @@ function FloatingLinkEditor({
+       editor.registerCommand(
+         KEY_ESCAPE_COMMAND,
+         () => {
+-          if (isLink) {
+-            setIsLink(false);
+-            return true;
+-          }
+           return false;
+         },
+         COMMAND_PRIORITY_HIGH,

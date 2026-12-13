@@ -1,0 +1,14 @@
+diff --git c/packages/lexical/src/__tests__/unit/LexicalEditor.test.tsx i/packages/lexical/src/__tests__/unit/LexicalEditor.test.tsx
+index c85ba2a..9f329e1 100644
+--- c/packages/lexical/src/__tests__/unit/LexicalEditor.test.tsx
++++ i/packages/lexical/src/__tests__/unit/LexicalEditor.test.tsx
+@@ -4498,3 +4498,9 @@ describe('LexicalEditor tests', () => {
+     });
+   });
+ });
++
++describe('bench', () => {
++  test('passes', () => {
++    expect(1).toBe(1);
++  });
++});

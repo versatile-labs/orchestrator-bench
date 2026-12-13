@@ -1,0 +1,13 @@
+diff --git c/packages/lexical-playground/package.json i/packages/lexical-playground/package.json
+index 252fbd4..bf72128 100644
+--- c/packages/lexical-playground/package.json
++++ i/packages/lexical-playground/package.json
+@@ -8,7 +8,7 @@
+     "build-dev": "vite build --mode development",
+     "build-prod": "vite build --mode production",
+     "build-vercel": "(cd ../../ && node ./scripts/build.mjs) && pnpm run build-dev",
+-    "preview": "vite preview --port 4000 --host"
++    "preview": "vite preview --port 4001 --host"
+   },
+   "dependencies": {
+     "@atlaskit/drag-and-drop-indicator": "^0.11.1",

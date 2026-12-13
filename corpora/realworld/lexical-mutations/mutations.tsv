@@ -1,0 +1,25 @@
+css-break	css	rebuild	hide every dropdown, which blocks block-type and font choices
+css-neutral	css	rebuild	a rule for a class no markup uses
+html-break	html	rebuild	index.html hides the toolbar
+html-neutral	html	rebuild	index.html title only
+asset-replace	asset	rebuild	a bundled image replaced by another file
+asset-delete	deleted	rebuild	a bundled image deleted
+src-link-flip	source	rebuild	floating link editor: Escape no longer closes it
+src-list-outdent	source	rebuild	list outdent does nothing
+src-history-undo	source	rebuild	undo does nothing
+src-placeholder	source	rebuild	the placeholder is never shown
+src-equation	dead	rebuild	equation encoding breaks (few specs load it)
+src-poll	dead	rebuild	poll vote total ignores votes
+comment-bundled	comment	rebuild	a comment inside a bundled core source
+unbundled-mdast	unbundled	rebuild	code of a package the playground may not bundle
+unit-test-only	unit-test	rebuild	a unit test added
+doc-only	doc	rebuild	a changeset and a website page
+helper-break	helper	rebuild	an end-to-end helper returns the wrong day
+helper-neutral	helper	rebuild	an unused export added to the shared end-to-end utils
+spec-break	spec	rebuild	a spec asserts something false
+server-header	server	rebuild	the preview server answers with a CSP that blocks images
+server-script	server	rebuild	the preview server moves to another port
+plugin-copy	buildplugin	rebuild	the build plugin copies the excalidraw fonts elsewhere
+lockfile-touch	lockfile	rebuild	lockfile gains trailing blank line
+stale-build	stale	stale	a breaking source edit selected before any rebuild
+src-ui-comment	source	rebuild	a comment in a playground plugin

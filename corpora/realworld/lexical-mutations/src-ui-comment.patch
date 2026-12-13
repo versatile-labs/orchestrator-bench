@@ -1,0 +1,12 @@
+diff --git c/packages/lexical-playground/src/plugins/FloatingLinkEditorPlugin/index.tsx i/packages/lexical-playground/src/plugins/FloatingLinkEditorPlugin/index.tsx
+index 04bf33c..998ce86 100644
+--- c/packages/lexical-playground/src/plugins/FloatingLinkEditorPlugin/index.tsx
++++ i/packages/lexical-playground/src/plugins/FloatingLinkEditorPlugin/index.tsx
+@@ -6,6 +6,7 @@
+  *
+  */
+ 
++// bench: comment
+ import './index.css';
+ 
+ import {

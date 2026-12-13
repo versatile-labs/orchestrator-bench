@@ -1,0 +1,21 @@
+diff --git c/.changeset/bench-doc.md i/.changeset/bench-doc.md
+new file mode 100644
+index 0000000..4aad481
+--- /dev/null
++++ i/.changeset/bench-doc.md
+@@ -0,0 +1,5 @@
++---
++'lexical': patch
++---
++
++[docs] bench changeset
+diff --git c/packages/lexical-website/docs/concepts/commands.md i/packages/lexical-website/docs/concepts/commands.md
+index 038e366..85efd14 100644
+--- c/packages/lexical-website/docs/concepts/commands.md
++++ i/packages/lexical-website/docs/concepts/commands.md
+@@ -189,3 +189,5 @@ Here is the full ordering of priorities, from lowest to highest:
+ - `COMMAND_PRIORITY_BEFORE_HIGH`
+ - `COMMAND_PRIORITY_CRITICAL`
+ - `COMMAND_PRIORITY_BEFORE_CRITICAL`
++
++Bench paragraph.

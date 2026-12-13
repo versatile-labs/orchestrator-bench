@@ -1,0 +1,12 @@
+diff --git c/packages/lexical-playground/__tests__/e2e/Placeholder.spec.mjs i/packages/lexical-playground/__tests__/e2e/Placeholder.spec.mjs
+index aaafaf4..8d7275d 100644
+--- c/packages/lexical-playground/__tests__/e2e/Placeholder.spec.mjs
++++ i/packages/lexical-playground/__tests__/e2e/Placeholder.spec.mjs
+@@ -24,6 +24,7 @@ test.describe('Placeholder', () => {
+     isRichText,
+     isCollab,
+   }) => {
++    expect(1).toBe(2);
+     await focusEditor(page);
+     const content = await textContent(page, '.ContentEditable__placeholder');
+     if (isCollab) {

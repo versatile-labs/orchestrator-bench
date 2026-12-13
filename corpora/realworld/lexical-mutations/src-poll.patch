@@ -1,0 +1,13 @@
+diff --git c/packages/lexical-playground/src/nodes/PollComponent.tsx i/packages/lexical-playground/src/nodes/PollComponent.tsx
+index f0b9c69..2cb3100 100644
+--- c/packages/lexical-playground/src/nodes/PollComponent.tsx
++++ i/packages/lexical-playground/src/nodes/PollComponent.tsx
+@@ -35,7 +35,7 @@ import {
+ 
+ function getTotalVotes(options: Options): number {
+   return options.reduce((totalVotes, next) => {
+-    return totalVotes + next.votes.length;
++    return totalVotes;
+   }, 0);
+ }
+ 

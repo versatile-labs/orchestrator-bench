@@ -1,0 +1,13 @@
+diff --git c/packages/lexical-text/src/canShowPlaceholder.ts i/packages/lexical-text/src/canShowPlaceholder.ts
+index a1066eb..53b0b64 100644
+--- c/packages/lexical-text/src/canShowPlaceholder.ts
++++ i/packages/lexical-text/src/canShowPlaceholder.ts
+@@ -22,7 +22,7 @@ import {$isRootTextContentEmpty} from './isRootTextContentEmpty';
+  * @returns true if the input should show the placeholder, false otherwise.
+  */
+ export function $canShowPlaceholder(isComposing: boolean): boolean {
+-  if (!$isRootTextContentEmpty(isComposing, false)) {
++  if (!$isRootTextContentEmpty(isComposing, false) || true) {
+     return false;
+   }
+ 

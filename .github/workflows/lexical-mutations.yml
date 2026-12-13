@@ -1,0 +1,121 @@
+name: lexical-mutations
+
+on:
+  workflow_dispatch:
+    inputs:
+      vtc_ref:
+        description: Branch, tag or commit of versatile-sh/vtc
+        default: main
+      vtc_build:
+        description: select.build of the Lexical step (the playground build dir); empty omits it
+        default: ""
+      only:
+        description: Space separated mutation names to run (empty runs every mutation)
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: "1.27.3"
+  GOTOOLCHAIN: local
+  VTC_REF: ${{ inputs.vtc_ref || 'main' }}
+  MUT_VTC_BUILD: ${{ inputs.vtc_build || '' }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    outputs:
+      mutations: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - id: list
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          names="$(cut -f1 corpora/realworld/lexical-mutations/mutations.tsv)"
+          if [ -n "$ONLY" ]; then names="$(tr ' ' '\n' <<< "$ONLY")"; fi
+          echo "list=$(jq -Rsc 'split("\n") | map(select(. != ""))' <<< "$names")" >> "$GITHUB_OUTPUT"
+      - run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          bin/build-vtc "$VTC_REF" "$RUNNER_TEMP/tools" | tee "$RUNNER_TEMP/tools/vtc.sha"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mut-tools
+          path: ${{ runner.temp }}/tools
+
+  learn:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mut-tools
+          path: ${{ runner.temp }}/tools
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: bench/lexical-mutations.sh learn
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mut-learn
+          path: ${{ runner.temp }}/mut/out
+          include-hidden-files: true
+
+  mutate:
+    needs: [setup, learn]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 13
+      matrix:
+        mutation: ${{ fromJSON(needs.setup.outputs.mutations) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mut-tools
+          path: ${{ runner.temp }}/tools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mut-learn
+          path: ${{ runner.temp }}/mut/learn
+      - run: chmod +x "$RUNNER_TEMP/tools/shinsoku"
+      - run: bench/lexical-mutations.sh mutate "${{ matrix.mutation }}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mut-result-${{ matrix.mutation }}
+          path: ${{ runner.temp }}/mut/out
+          include-hidden-files: true
+
+  aggregate:
+    needs: [mutate]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mut-result-*
+          path: ${{ runner.temp }}/results
+      - run: bench/lexical-mutations.sh aggregate "$RUNNER_TEMP/results"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-lexical-mutations
+          path: results/lexical-mutations.json

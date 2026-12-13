@@ -1,0 +1,12 @@
+diff --git c/packages/lexical-playground/src/nodes/EquationNode.tsx i/packages/lexical-playground/src/nodes/EquationNode.tsx
+index a9eedee..b3da427 100644
+--- c/packages/lexical-playground/src/nodes/EquationNode.tsx
++++ i/packages/lexical-playground/src/nodes/EquationNode.tsx
+@@ -50,6 +50,7 @@ export type SerializedEquationNode = Spread<
+  * Pure ASCII encodes byte for byte, so previously exported HTML still decodes.
+  */
+ export function encodeEquation(equation: string): string {
++  equation = equation.slice(1);
+   const bytes = new TextEncoder().encode(equation);
+   let binary = '';
+   for (let i = 0; i < bytes.length; i++) {

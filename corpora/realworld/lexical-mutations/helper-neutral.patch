@@ -1,0 +1,10 @@
+diff --git c/packages/lexical-playground/__tests__/utils/index.mjs i/packages/lexical-playground/__tests__/utils/index.mjs
+index d81cafa..d725839 100644
+--- c/packages/lexical-playground/__tests__/utils/index.mjs
++++ i/packages/lexical-playground/__tests__/utils/index.mjs
+@@ -1748,3 +1748,5 @@ export function createHumanReadableSelection(_overview, dto) {
+     focusPath: dto.focusPath.map(p => p.value),
+   };
+ }
++
++export const BENCH_HELPER_CONSTANT = 1;

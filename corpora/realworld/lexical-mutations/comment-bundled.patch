@@ -1,0 +1,12 @@
+diff --git c/packages/lexical/src/LexicalEditor.ts i/packages/lexical/src/LexicalEditor.ts
+index 006edcb..8810b2e 100644
+--- c/packages/lexical/src/LexicalEditor.ts
++++ i/packages/lexical/src/LexicalEditor.ts
+@@ -6,6 +6,7 @@
+  *
+  */
+ 
++// bench: comment only edit
+ import type {DOMSlot, ElementDOMSlot} from './LexicalDOMSlot';
+ import type {KeyDownShortcut} from './LexicalEvents';
+ import type {CompiledKeyboardShortcuts} from './LexicalKeyboardShortcuts';

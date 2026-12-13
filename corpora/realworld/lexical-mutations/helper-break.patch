@@ -1,0 +1,12 @@
+diff --git c/packages/lexical-playground/__tests__/utils/dateTime.mjs i/packages/lexical-playground/__tests__/utils/dateTime.mjs
+index e7a030a..e11653f 100644
+--- c/packages/lexical-playground/__tests__/utils/dateTime.mjs
++++ i/packages/lexical-playground/__tests__/utils/dateTime.mjs
+@@ -12,6 +12,6 @@ export function getLocalDateValue(date) {
+   return [
+     String(date.getFullYear()).padStart(4, '0'),
+     String(date.getMonth() + 1).padStart(2, '0'),
+-    String(date.getDate()).padStart(2, '0'),
++    String(date.getDate() + 1).padStart(2, '0'),
+   ].join('-');
+ }

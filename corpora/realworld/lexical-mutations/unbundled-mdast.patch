@@ -1,0 +1,12 @@
+diff --git c/packages/lexical-mdast/src/MdastExport.ts i/packages/lexical-mdast/src/MdastExport.ts
+index 6a894cc..3d18483 100644
+--- c/packages/lexical-mdast/src/MdastExport.ts
++++ i/packages/lexical-mdast/src/MdastExport.ts
+@@ -6,6 +6,7 @@
+  *
+  */
+ 
++// bench: edit outside the playground bundle
+ import type {CompiledMdast, MdastExportContext, MdastNode} from './types';
+ import type {BaseSelection, ElementNode, LexicalNode} from 'lexical';
+ import type {

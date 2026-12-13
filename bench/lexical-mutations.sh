@@ -124,6 +124,12 @@ mutate() {
   comm -23 "$OUT/truth.txt" "$LEARN/base-fail.txt" > "$OUT/truth-eff.txt"
   comm -23 "$OUT/truth-eff.txt" "$OUT/oc.txt" > "$OUT/fn-oc.txt"
   comm -23 "$OUT/truth-eff.txt" "$OUT/vtc.txt" > "$OUT/fn-vtc.txt"
+  grep -E '^ +rank [0-9]+ ' "$OUT/vtc-plan.txt" | awk '{print $4}' | sed 's#.*__tests__/##' > "$OUT/rank.txt" || true
+  if [ "$truth_all" = false ]; then
+    python3 "$ROOT/bench/first-failure.py" "$OUT/truth.json" "$LEARN/all-specs.txt" "$OUT/rank.txt" "$OUT/oc.txt" > "$OUT/ttff.json" || echo '{}' > "$OUT/ttff.json"
+  else
+    echo '{}' > "$OUT/ttff.json"
+  fi
   local note
   note="$(grep -E '^(scope|changed) ' "$OUT/vtc-plan.txt" | tr '\n' ' ' | cut -c1-600)"
   jq -n --arg name "$name" --arg kind "$kind" --arg desc "$desc" --arg note "$note" \
@@ -134,7 +140,8 @@ mutate() {
     --argjson vtc "$(json_list $(cat "$OUT/vtc.txt"))" \
     --argjson fn_oc "$(json_list $(cat "$OUT/fn-oc.txt"))" \
     --argjson fn_vtc "$(json_list $(cat "$OUT/fn-vtc.txt"))" \
-    '{name: $name, kind: $kind, desc: $desc, build_failed: $build_failed, suite_did_not_run: $truth_all, total: $total, truth: $truth, only_changed: $oc, vtc: $vtc, fn_only_changed: $fn_oc, fn_vtc: $fn_vtc, vtc_note: $note}' > "$OUT/result.json"
+    --slurpfile ttff "$OUT/ttff.json" \
+    '{name: $name, kind: $kind, desc: $desc, build_failed: $build_failed, suite_did_not_run: $truth_all, total: $total, truth: $truth, only_changed: $oc, vtc: $vtc, fn_only_changed: $fn_oc, fn_vtc: $fn_vtc, vtc_note: $note, ttff: ($ttff[0] // {})}' > "$OUT/result.json"
   cat "$OUT/result.json"
 }
 
@@ -148,6 +155,11 @@ aggregate() {
     jq -r '.[] | "| \(.name) | \(.kind) | \(.truth | length)\(if .suite_did_not_run then " (suite did not run)" else "" end) | \(.only_changed | length) | \(.fn_only_changed | length) | \(.vtc | length) | \(.fn_vtc | length) |"' "$ROOT/results/lexical-mutations.json"
     echo
     echo "total false negatives: only-changed $(jq '[.[].fn_only_changed | length] | add' "$ROOT/results/lexical-mutations.json"), vtc $(jq '[.[].fn_vtc | length] | add' "$ROOT/results/lexical-mutations.json"); mutations with a miss: only-changed $(jq '[.[] | select(.fn_only_changed | length > 0)] | length' "$ROOT/results/lexical-mutations.json"), vtc $(jq '[.[] | select(.fn_vtc | length > 0)] | length' "$ROOT/results/lexical-mutations.json")"
+    echo
+    echo '### Time to the first failing spec (replayed from the measured spec times on the suite workers)'
+    echo '| mutation | failing specs | listing order (s) | vtc ranking (s) | rank of first failure | only-changed wall (s) |'
+    echo '| --- | --- | --- | --- | --- | --- |'
+    jq -r '.[] | select((.ttff.default // null) != null) | "| \(.name) | \(.truth | length) | \(.ttff.default) | \(.ttff.ranked) | \(.ttff.first_rank) of \(.ttff.specs) | \(.ttff.only_changed_wall) |"' "$ROOT/results/lexical-mutations.json"
     echo
     echo '### What each tool missed'
     jq -r '.[] | select((.fn_only_changed | length) + (.fn_vtc | length) > 0) | "- \(.name): only-changed missed \(.fn_only_changed | join(", ")); vtc missed \(.fn_vtc | join(", "))"' "$ROOT/results/lexical-mutations.json"

@@ -15,6 +15,9 @@ on:
       cover:
         description: on runs the shards with --cover, off without
         default: "on"
+      profile:
+        description: on adds one profiled cold shard-0 run per engine (spawns, pprof, trace)
+        default: "off"
       keep_engine_cache:
         description: on keeps the vxtest cache between repetitions, as the other bench scripts do
         default: "off"
@@ -46,6 +49,7 @@ jobs:
       - env:
           CORPUS: ${{ inputs.corpus || 'realistic' }}
           COVER: ${{ inputs.cover || 'on' }}
+          PROFILE: ${{ inputs.profile || 'off' }}
           KEEP_ENGINE_CACHE: ${{ inputs.keep_engine_cache || 'off' }}
         run: bench/go-cover.sh "$CORPUS"
       - if: ${{ !cancelled() }}

@@ -17,6 +17,21 @@ cd "$C"
 go mod download
 GOCACHE="$WORK/gocache-cal" shinsoku run ci --ui stream || true
 shinsoku plan ci --shards 4 --out .shinsoku/plan.json
+if [ "${PROFILE:-off}" = on ]; then
+  for engine in go vxtest; do
+    export GOCACHE="$WORK/gocache-prof-$engine" XDG_CACHE_HOME="$WORK/xdg-prof-$engine"
+    rm -rf "$GOCACHE" "$XDG_CACHE_HOME"
+    mkdir -p "$XDG_CACHE_HOME" "$OUT/profile/$engine/pprof"
+    VTC_PPROF="$OUT/profile/$engine/pprof" VTC_TRACE="$OUT/profile/$engine/trace.jsonl" SHINSOKU_ENGINE="$engine" \
+      strace -f -q -ttt -s 256 --seccomp-bpf -e trace=execve -e signal=none -o "$OUT/profile/$engine/strace.txt" \
+      shinsoku test --shard 0 $COVERFLAG --out "$OUT/profile/$engine/shard" > "$OUT/profile/$engine/stdout.txt" 2> "$OUT/profile/$engine/stderr.txt" || true
+    "$ROOT/bin/spawns" "$OUT/profile/$engine/strace.txt" > "$OUT/profile/$engine/spawns.txt" || true
+    for p in "$OUT/profile/$engine"/pprof/cpu-*.pprof; do
+      [ -s "$p" ] && go tool pprof -top -nodecount=25 "$p" > "${p%.pprof}.top.txt" 2> /dev/null || true
+    done
+    { echo "#### profile $engine"; echo '```'; cat "$OUT/profile/$engine/spawns.txt"; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  done
+fi
 rows="$OUT/cover-rows.tsv"
 : > "$rows"
 status=0

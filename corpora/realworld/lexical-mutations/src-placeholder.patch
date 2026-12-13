@@ -1,5 +1,5 @@
 diff --git c/packages/lexical-text/src/canShowPlaceholder.ts i/packages/lexical-text/src/canShowPlaceholder.ts
-index a1066eb..53b0b64 100644
+index a1066eb..617aa68 100644
 --- c/packages/lexical-text/src/canShowPlaceholder.ts
 +++ i/packages/lexical-text/src/canShowPlaceholder.ts
 @@ -22,7 +22,7 @@ import {$isRootTextContentEmpty} from './isRootTextContentEmpty';
@@ -7,7 +7,7 @@ index a1066eb..53b0b64 100644
   */
  export function $canShowPlaceholder(isComposing: boolean): boolean {
 -  if (!$isRootTextContentEmpty(isComposing, false)) {
-+  if (!$isRootTextContentEmpty(isComposing, false) || true) {
++  if (!$isRootTextContentEmpty(isComposing, false) || Date.now() > 0) {
      return false;
    }
  

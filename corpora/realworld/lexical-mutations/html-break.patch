@@ -1,12 +1,12 @@
 diff --git c/packages/lexical-playground/index.html i/packages/lexical-playground/index.html
-index 7b546d0..b889397 100644
+index 7b546d0..06369cb 100644
 --- c/packages/lexical-playground/index.html
 +++ i/packages/lexical-playground/index.html
 @@ -9,6 +9,7 @@
      <link href="/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png" />
      <link href="/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png" />
      <title>Lexical Playground</title>
-+      <style>.toolbar { display: none; }</style>
++      <style>[contenteditable] { display: none !important; }</style>
    </head>
    <body>
      <noscript>You need to enable JavaScript to run this app.</noscript>

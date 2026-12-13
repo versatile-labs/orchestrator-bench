@@ -7,6 +7,7 @@ set -euo pipefail
 ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 BASE="${RUNNER_TEMP:-/tmp/orchestrator-bench}"
 TOOLS="$BASE/tools" WORK="$BASE/work" OUT="$BASE/out" REPS="${REPS:-5}" CORPUS="$1"
+ARM="${ARM:-vxtest}"
 COVERFLAG="--cover"
 [ "${COVER:-on}" = off ] && COVERFLAG=""
 mkdir -p "$WORK" "$OUT"
@@ -18,7 +19,7 @@ go mod download
 GOCACHE="$WORK/gocache-cal" shinsoku run ci --ui stream || true
 shinsoku plan ci --shards 4 --out .shinsoku/plan.json
 if [ "${PROFILE:-off}" = on ]; then
-  for engine in go vxtest; do
+  for engine in go $ARM; do
     export GOCACHE="$WORK/gocache-prof-$engine" XDG_CACHE_HOME="$WORK/xdg-prof-$engine"
     rm -rf "$GOCACHE" "$XDG_CACHE_HOME"
     mkdir -p "$XDG_CACHE_HOME" "$OUT/profile/$engine/pprof"
@@ -36,7 +37,7 @@ rows="$OUT/cover-rows.tsv"
 : > "$rows"
 status=0
 for ((r = 1; r <= REPS; r++)); do
-  if ((r % 2)); then order="go vxtest"; else order="vxtest go"; fi
+  if ((r % 2)); then order="go $ARM"; else order="$ARM go"; fi
   for engine in $order; do
     export GOCACHE="$WORK/gocache-$r-$engine" XDG_CACHE_HOME="$WORK/xdg-$r-$engine"
     if [ "${KEEP_ENGINE_CACHE:-off}" = on ]; then XDG_CACHE_HOME="$WORK/xdg-$engine"; fi
@@ -45,39 +46,43 @@ for ((r = 1; r <= REPS; r++)); do
     mkdir -p "$XDG_CACHE_HOME"
     for i in 0 1 2 3; do
       dir="$OUT/$engine/r$r/$i"
+      ENGINE_SET=1
+      [ "$engine" = default ] && ENGINE_SET=
       start=$(date +%s.%N)
-      SHINSOKU_ENGINE="$engine" /usr/bin/time -f "%M" -o "$WORK/rss" shinsoku test --shard "$i" $COVERFLAG --out "$dir" > "$WORK/log-$engine-$r-$i.txt" 2>&1 || true
+      env ${ENGINE_SET:+SHINSOKU_ENGINE=$engine} /usr/bin/time -f "%M" -o "$WORK/rss" shinsoku test --shard "$i" $COVERFLAG --out "$dir" > "$WORK/log-$engine-$r-$i.txt" 2>&1 || true
       end=$(date +%s.%N)
       printf '%s\t%s\t%s\t%s\t%s\n' "$engine" "$r" "$i" "$(echo "$end - $start" | bc -l)" "$(tail -n1 "$WORK/rss")" >> "$rows"
     done
   done
   ref=("$OUT"/go/r"$r"/*/test.json)
-  got=("$OUT"/vxtest/r"$r"/*/test.json)
+  got=("$OUT"/$ARM/r"$r"/*/test.json)
   if "$ROOT/bin/parity" go --ref "${ref[@]}" --got "${got[@]}"; then verdict=SAME; else verdict=DIFF; status=1; fi
   if [ -z "$COVERFLAG" ]; then
     cover=none
-  elif diff <(cat "$OUT"/go/r"$r"/*/cover.out | grep -v '^mode:' | sort) <(cat "$OUT"/vxtest/r"$r"/*/cover.out | grep -v '^mode:' | sort) > "$WORK/coverdiff-$r.txt"; then cover=SAME; else cover=DIFF; status=1; head -20 "$WORK/coverdiff-$r.txt"; fi
-  for engine in go vxtest; do
+  elif diff <(cat "$OUT"/go/r"$r"/*/cover.out | grep -v '^mode:' | sort) <(cat "$OUT"/$ARM/r"$r"/*/cover.out | grep -v '^mode:' | sort) > "$WORK/coverdiff-$r.txt"; then cover=SAME; else cover=DIFF; status=1; head -20 "$WORK/coverdiff-$r.txt"; fi
+  for engine in go $ARM; do
     echo "rep $r: $engine slowest shard $(awk -F'\t' -v e="$engine" -v r="$r" '$1==e && $2==r && $4>m {m=$4} END {print m}' "$rows") s"
   done
   echo "rep $r: tests $verdict, cover profile $cover"
   vx=0
-  [ -d "$WORK/xdg-$r-vxtest/shinsoku/vxtest" ] && vx=$(find "$WORK/xdg-$r-vxtest/shinsoku/vxtest" -type f | wc -l)
-  [ "${KEEP_ENGINE_CACHE:-off}" = on ] && vx=$(find "$WORK/xdg-vxtest/shinsoku/vxtest" -type f | wc -l)
+  [ -d "$WORK/xdg-$r-$ARM/shinsoku/vxtest" ] && vx=$(find "$WORK/xdg-$r-$ARM/shinsoku/vxtest" -type f | wc -l)
+  [ "${KEEP_ENGINE_CACHE:-off}" = on ] && vx=$(find "$WORK/xdg-$ARM/shinsoku/vxtest" -type f | wc -l)
   gx=0
   [ -d "$WORK/xdg-$r-go/shinsoku/vxtest" ] && gx=$(find "$WORK/xdg-$r-go/shinsoku/vxtest" -type f | wc -l)
-  fb=$({ grep -l "running go test" "$OUT"/vxtest/r"$r"/*/test.log 2> /dev/null || true; } | wc -l)
+  fb=$({ grep -l "running go test" "$OUT"/$ARM/r"$r"/*/test.log 2> /dev/null || true; } | wc -l)
   echo "rep $r: shards of the vxtest run that fell back to go test: $fb of 4"
   if [ "$fb" -ne 0 ]; then status=1; fi
   echo "rep $r: vxtest cache files after the vxtest run $vx, after the go run $gx"
-  if [ "$vx" -eq 0 ] || [ "$gx" -ne 0 ]; then status=1; fi
+  if [ "$ARM" = vxtest ] && [ "$vx" -eq 0 ]; then status=1; fi
+  if [ "$ARM" = default ] && [ "$vx" -ne 0 ]; then echo "rep $r: the default arm filled the engine cache"; status=1; fi
+  if [ "$gx" -ne 0 ]; then status=1; fi
 done
 {
   echo "### $CORPUS, coverage shards, n=$REPS"
   echo
   echo "| engine | median wall of the slowest shard (s) | median sum of 4 shards (s) | median peak RSS of a shard (MB) |"
   echo "|---|---|---|---|"
-  for engine in go vxtest; do
+  for engine in go $ARM; do
     slow=$(awk -F'\t' -v e="$engine" '$1==e {k=$2; if ($4 > m[k]) m[k]=$4} END {for (k in m) print m[k]}' "$rows" | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}')
     sum=$(awk -F'\t' -v e="$engine" '$1==e {s[$2]+=$4} END {for (k in s) print s[k]}' "$rows" | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}')
     rss=$(awk -F'\t' -v e="$engine" '$1==e {print $5}' "$rows" | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)] / 1024}')

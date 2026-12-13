@@ -15,6 +15,9 @@ on:
       cover:
         description: on runs the shards with --cover, off without
         default: "on"
+      arm:
+        description: vxtest forces the engine against go test; default leaves SHINSOKU_ENGINE unset
+        default: vxtest
       profile:
         description: on adds one profiled cold shard-0 run per engine (spawns, pprof, trace)
         default: "off"
@@ -49,6 +52,7 @@ jobs:
       - env:
           CORPUS: ${{ inputs.corpus || 'realistic' }}
           COVER: ${{ inputs.cover || 'on' }}
+          ARM: ${{ inputs.arm || 'vxtest' }}
           PROFILE: ${{ inputs.profile || 'off' }}
           KEEP_ENGINE_CACHE: ${{ inputs.keep_engine_cache || 'off' }}
         run: bench/go-cover.sh "$CORPUS"

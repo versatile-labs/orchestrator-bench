@@ -24,7 +24,9 @@ for ((r = 1; r <= REPS; r++)); do
   if ((r % 2)); then order="go vxtest"; else order="vxtest go"; fi
   for engine in $order; do
     export GOCACHE="$WORK/gocache-$r-$engine" XDG_CACHE_HOME="$WORK/xdg-$r-$engine"
-    rm -rf "$GOCACHE" "$XDG_CACHE_HOME"
+    if [ "${KEEP_ENGINE_CACHE:-off}" = on ]; then XDG_CACHE_HOME="$WORK/xdg-$engine"; fi
+    rm -rf "$GOCACHE"
+    [ "${KEEP_ENGINE_CACHE:-off}" = on ] || rm -rf "$XDG_CACHE_HOME"
     mkdir -p "$XDG_CACHE_HOME"
     for i in 0 1 2 3; do
       dir="$OUT/$engine/r$r/$i"
@@ -40,9 +42,13 @@ for ((r = 1; r <= REPS; r++)); do
   if [ -z "$COVERFLAG" ]; then
     cover=none
   elif diff <(cat "$OUT"/go/r"$r"/*/cover.out | grep -v '^mode:' | sort) <(cat "$OUT"/vxtest/r"$r"/*/cover.out | grep -v '^mode:' | sort) > "$WORK/coverdiff-$r.txt"; then cover=SAME; else cover=DIFF; status=1; head -20 "$WORK/coverdiff-$r.txt"; fi
+  for engine in go vxtest; do
+    echo "rep $r: $engine slowest shard $(awk -F'\t' -v e="$engine" -v r="$r" '$1==e && $2==r && $4>m {m=$4} END {print m}' "$rows") s"
+  done
   echo "rep $r: tests $verdict, cover profile $cover"
   vx=0
   [ -d "$WORK/xdg-$r-vxtest/shinsoku/vxtest" ] && vx=$(find "$WORK/xdg-$r-vxtest/shinsoku/vxtest" -type f | wc -l)
+  [ "${KEEP_ENGINE_CACHE:-off}" = on ] && vx=$(find "$WORK/xdg-vxtest/shinsoku/vxtest" -type f | wc -l)
   gx=0
   [ -d "$WORK/xdg-$r-go/shinsoku/vxtest" ] && gx=$(find "$WORK/xdg-$r-go/shinsoku/vxtest" -type f | wc -l)
   fb=$({ grep -l "running go test" "$OUT"/vxtest/r"$r"/*/test.log 2> /dev/null || true; } | wc -l)

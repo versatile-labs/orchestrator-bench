@@ -1,0 +1,31 @@
+name: lexical-probe
+on:
+  workflow_dispatch:
+    inputs:
+      vtc_ref:
+        description: Branch, tag or commit of versatile-sh/vtc whose collector is patched for the probe
+        default: main
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: versatile-sh/vtc
+          ref: ${{ inputs.vtc_ref }}
+          path: vtc
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: bench/lexical-probe.sh
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lexical-probe
+          path: ${{ runner.temp }}/probe/out
+          include-hidden-files: true

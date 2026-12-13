@@ -41,7 +41,7 @@ for ((r = 1; r <= REPS; r++)); do
   for engine in $order; do
     export GOCACHE="$WORK/gocache-$r-$engine" XDG_CACHE_HOME="$WORK/xdg-$r-$engine"
     if [ "${KEEP_ENGINE_CACHE:-off}" = on ]; then XDG_CACHE_HOME="$WORK/xdg-$engine"; fi
-    rm -rf "$GOCACHE"
+    if [ "${KEEP_GOCACHE:-off}" = on ]; then GOCACHE="$WORK/gocache-$engine"; else rm -rf "$GOCACHE"; fi
     [ "${KEEP_ENGINE_CACHE:-off}" = on ] || rm -rf "$XDG_CACHE_HOME"
     mkdir -p "$XDG_CACHE_HOME"
     for i in 0 1 2 3; do
@@ -74,7 +74,7 @@ for ((r = 1; r <= REPS; r++)); do
   if [ "$fb" -ne 0 ]; then status=1; fi
   echo "rep $r: vxtest cache files after the vxtest run $vx, after the go run $gx"
   if [ "$ARM" = vxtest ] && [ "$vx" -eq 0 ]; then status=1; fi
-  if [ "$ARM" = default ] && [ "$vx" -ne 0 ]; then echo "rep $r: the default arm filled the engine cache"; status=1; fi
+  if [ "$ARM" = default ] && [ "${KEEP_ENGINE_CACHE:-off}" != on ] && [ "$vx" -ne 0 ]; then echo "rep $r: the default arm filled the engine cache"; status=1; fi
   if [ "$gx" -ne 0 ]; then status=1; fi
 done
 {

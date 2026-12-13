@@ -21,6 +21,9 @@ on:
       profile:
         description: on adds one profiled cold shard-0 run per engine (spawns, pprof, trace)
         default: "off"
+      keep_gocache:
+        description: on keeps GOCACHE between repetitions of each arm, so repetition 2 on is a second run on a runner that cached its build
+        default: "off"
       keep_engine_cache:
         description: on keeps the vxtest cache between repetitions, as the other bench scripts do
         default: "off"
@@ -54,6 +57,7 @@ jobs:
           COVER: ${{ inputs.cover || 'on' }}
           ARM: ${{ inputs.arm || 'vxtest' }}
           PROFILE: ${{ inputs.profile || 'off' }}
+          KEEP_GOCACHE: ${{ inputs.keep_gocache || 'off' }}
           KEEP_ENGINE_CACHE: ${{ inputs.keep_engine_cache || 'off' }}
         run: bench/go-cover.sh "$CORPUS"
       - if: ${{ !cancelled() }}

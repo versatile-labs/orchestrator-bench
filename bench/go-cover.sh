@@ -33,6 +33,15 @@ if [ "${PROFILE:-off}" = on ]; then
     { echo "#### profile $engine"; echo '```'; cat "$OUT/profile/$engine/spawns.txt"; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   done
 fi
+if [ "${PHASES:-off}" = on ]; then
+  for rep in 1 2 3; do
+    export GOCACHE="$WORK/gocache-ph-$rep" XDG_CACHE_HOME="$WORK/xdg-ph-$rep"
+    rm -rf "$GOCACHE" "$XDG_CACHE_HOME"
+    mkdir -p "$XDG_CACHE_HOME" "$OUT/phases"
+    VXTEST_PHASES="$OUT/phases/phases-$rep.tsv" SHINSOKU_ENGINE=vxtest shinsoku test --shard 0 $COVERFLAG --out "$OUT/phases/shard-$rep" > /dev/null 2>&1 || true
+    VXTEST_PHASES= SHINSOKU_ENGINE=go shinsoku test --shard 0 $COVERFLAG --out "$OUT/phases/goshard-$rep" > /dev/null 2>&1 || true
+  done
+fi
 rows="$OUT/cover-rows.tsv"
 : > "$rows"
 status=0

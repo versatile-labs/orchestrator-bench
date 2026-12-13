@@ -55,6 +55,8 @@ for ((r = 1; r <= REPS; r++)); do
     mkdir -p "$XDG_CACHE_HOME"
     for i in 0 1 2 3; do
       dir="$OUT/$engine/r$r/$i"
+      [ "${KEEP_GOCACHE:-off}" = on ] && GOCACHE="$WORK/gocache-$engine-$i"
+      [ "${KEEP_ENGINE_CACHE:-off}" = on ] && XDG_CACHE_HOME="$WORK/xdg-$engine-$i" && mkdir -p "$XDG_CACHE_HOME"
       ENGINE_SET=1
       [ "$engine" = default ] && ENGINE_SET=
       start=$(date +%s.%N)
@@ -75,7 +77,7 @@ for ((r = 1; r <= REPS; r++)); do
   echo "rep $r: tests $verdict, cover profile $cover"
   vx=0
   [ -d "$WORK/xdg-$r-$ARM/shinsoku/vxtest" ] && vx=$(find "$WORK/xdg-$r-$ARM/shinsoku/vxtest" -type f | wc -l)
-  [ "${KEEP_ENGINE_CACHE:-off}" = on ] && vx=$(find "$WORK/xdg-$ARM/shinsoku/vxtest" -type f | wc -l)
+  [ "${KEEP_ENGINE_CACHE:-off}" = on ] && vx=$(find "$WORK"/xdg-"$ARM"-*/shinsoku/vxtest -type f | wc -l)
   gx=0
   [ -d "$WORK/xdg-$r-go/shinsoku/vxtest" ] && gx=$(find "$WORK/xdg-$r-go/shinsoku/vxtest" -type f | wc -l)
   fb=$({ grep -l "running go test" "$OUT"/$ARM/r"$r"/*/test.log 2> /dev/null || true; } | wc -l)

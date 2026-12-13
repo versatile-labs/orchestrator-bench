@@ -28,10 +28,10 @@ on:
         options: ["off", "on"]
         default: "off"
       results_cache:
-        description: on makes vtc's shards run the changed gate (no -count=1, so go replays the results it validates) from vtc's action/deps-cache results input, saved by a vtcwarm job on the base; off keeps the -count=1 ci-changed gate
+        description: on makes vtc's shards run the changed gate (no -count=1, so go replays the results it validates) from vtc's action/deps-cache results input, saved by a vtcwarm job on the base; off keeps the -count=1 ci-changed gate (an arm whose job does not restore the cache)
         type: choice
         options: ["off", "on"]
-        default: "off"
+        default: "on"
       cache_state:
         description: warm restores caches a previous run saved (the deps, gowarm and vtcwarm jobs stand for that run and are not counted); miss gives every restore a key nobody saved, so go test and vtc both compile cold and nothing waits for a warm job
         type: choice

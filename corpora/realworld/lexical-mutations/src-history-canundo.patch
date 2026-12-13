@@ -1,0 +1,12 @@
+diff --git c/packages/lexical-history/src/index.ts i/packages/lexical-history/src/index.ts
+index d244b56..8b20631 100644
+--- c/packages/lexical-history/src/index.ts
++++ i/packages/lexical-history/src/index.ts
+@@ -525,7 +525,6 @@ function redo(
+ 
+       if (inverseEntry !== null) {
+         undoStack.push(inverseEntry);
+-        editor.dispatchCommand(CAN_UNDO_COMMAND, true);
+       }
+     }
+ 

@@ -1,0 +1,13 @@
+diff --git c/packages/lexical-list/src/formatList.ts i/packages/lexical-list/src/formatList.ts
+index a828b9d..4c1ccea 100644
+--- c/packages/lexical-list/src/formatList.ts
++++ i/packages/lexical-list/src/formatList.ts
+@@ -633,7 +633,7 @@ export function $handleIndent(listItemNode: ListItemNode): void {
+       newList.append(listItemNode);
+ 
+       if (previousSibling) {
+-        previousSibling.insertAfter(newListItem);
++        previousSibling.insertBefore(newListItem);
+       } else if (nextSibling) {
+         nextSibling.insertBefore(newListItem);
+       } else {

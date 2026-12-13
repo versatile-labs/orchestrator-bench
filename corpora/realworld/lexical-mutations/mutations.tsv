@@ -5,9 +5,6 @@ html-neutral	html	rebuild	index.html title only
 asset-replace	asset	rebuild	a bundled image replaced by another file
 asset-delete	deleted	rebuild	a bundled image deleted
 src-link-flip	source	rebuild	floating link editor: Escape no longer closes it
-src-list-outdent	source	rebuild	list outdent does nothing
-src-history-undo	source	rebuild	undo does nothing
-src-placeholder	source	rebuild	the placeholder is never shown
 src-equation	dead	rebuild	equation encoding breaks (few specs load it)
 src-poll	dead	rebuild	poll vote total ignores votes
 comment-bundled	comment	rebuild	a comment inside a bundled core source
@@ -21,5 +18,12 @@ server-header	server	rebuild	the preview server answers with a CSP that blocks i
 server-script	server	rebuild	the preview server moves to another port
 plugin-copy	buildplugin	rebuild	the build plugin copies the excalidraw fonts elsewhere
 lockfile-touch	lockfile	rebuild	lockfile gains trailing blank line
-stale-build	stale	stale	a breaking source edit selected before any rebuild
+src-list-outdent	source-removed-call	rebuild	outdent no longer removes the emptied grandparent item
+stale-build	stale	stale	the same removed-call edit, selected before any rebuild
+src-history-undo	source-logic	rebuild	history merge window test inverted
+src-placeholder	source-off-by-one	rebuild	placeholder needs zero children instead of at most one
+src-list-swapped	source-swapped	rebuild	a new list item goes before its sibling instead of after
+src-keyword-flip	source-few-specs	rebuild	keyword nodes accept text before them (playground node only the keyword spec uses)
+src-history-guard	source-guard	rebuild	history merge no longer requires the same editor
+src-history-canundo	source-removed-call	rebuild	redo no longer announces that undo is available
 src-ui-comment	source	rebuild	a comment in a playground plugin

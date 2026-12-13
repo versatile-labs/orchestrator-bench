@@ -1,0 +1,13 @@
+diff --git c/packages/lexical-playground/src/nodes/KeywordNode.ts i/packages/lexical-playground/src/nodes/KeywordNode.ts
+index cfc947f..aed2863 100644
+--- c/packages/lexical-playground/src/nodes/KeywordNode.ts
++++ i/packages/lexical-playground/src/nodes/KeywordNode.ts
+@@ -37,7 +37,7 @@ export class KeywordNode extends TextNode {
+   }
+ 
+   canInsertTextBefore(): boolean {
+-    return false;
++    return true;
+   }
+ 
+   canInsertTextAfter(): boolean {

@@ -1,13 +1,13 @@
 diff --git c/packages/lexical-text/src/canShowPlaceholder.ts i/packages/lexical-text/src/canShowPlaceholder.ts
-index a1066eb..617aa68 100644
+index a1066eb..43c523d 100644
 --- c/packages/lexical-text/src/canShowPlaceholder.ts
 +++ i/packages/lexical-text/src/canShowPlaceholder.ts
-@@ -22,7 +22,7 @@ import {$isRootTextContentEmpty} from './isRootTextContentEmpty';
-  * @returns true if the input should show the placeholder, false otherwise.
-  */
- export function $canShowPlaceholder(isComposing: boolean): boolean {
--  if (!$isRootTextContentEmpty(isComposing, false)) {
-+  if (!$isRootTextContentEmpty(isComposing, false) || Date.now() > 0) {
+@@ -30,7 +30,7 @@ export function $canShowPlaceholder(isComposing: boolean): boolean {
+   const children = root.getChildren();
+   const childrenLength = children.length;
+ 
+-  if (childrenLength > 1) {
++  if (childrenLength > 0) {
      return false;
    }
  

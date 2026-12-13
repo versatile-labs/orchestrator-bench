@@ -1,0 +1,14 @@
+diff --git c/packages/lexical-history/src/index.ts i/packages/lexical-history/src/index.ts
+index d244b56..d272c58 100644
+--- c/packages/lexical-history/src/index.ts
++++ i/packages/lexical-history/src/index.ts
+@@ -415,8 +415,7 @@ function createMergeActionGetter(
+         shouldPushHistory === false &&
+         changeType !== OTHER &&
+         changeType === prevChangeType &&
+-        changeTime < prevChangeTime + delay &&
+-        isSameEditor
++        changeTime < prevChangeTime + delay
+       ) {
+         return HISTORY_MERGE;
+       }

@@ -1,15 +1,12 @@
 diff --git c/packages/lexical-list/src/formatList.ts i/packages/lexical-list/src/formatList.ts
-index a828b9d..db8d9b0 100644
+index a828b9d..2e72ed5 100644
 --- c/packages/lexical-list/src/formatList.ts
 +++ i/packages/lexical-list/src/formatList.ts
-@@ -650,7 +650,9 @@ export function $handleIndent(listItemNode: ListItemNode): void {
-  * @param listItemNode - The ListItemNode to remove the indent (outdent).
-  */
- export function $handleOutdent(listItemNode: ListItemNode): void {
--  // go through each node and decide where to move it.
-+  if (Date.now() > 0) {
-+    return;
-+  }
+@@ -693,7 +693,6 @@ export function $handleOutdent(listItemNode: ListItemNode): void {
+       grandparentListItem.insertBefore(listItemNode);
  
-   if ($isNestedListNode(listItemNode)) {
-     return;
+       if (parentList.isEmpty()) {
+-        grandparentListItem.remove();
+       }
+       // if it's the last child in it's parent list, insert it into the
+       // great grandparent list after the grandparent.

@@ -18,6 +18,9 @@ pkgs=""
 if natives; then
   pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"
 fi
+if [ "${ENGINE_CACHE:-cold}" = restored ]; then
+  GOCACHE="$WORK/gocache-seed" XDG_CACHE_HOME="$WORK/xdg-kept-vtc" SHINSOKU_ENGINE=vxtest shinsoku test --shard "$I" --out ".shinsoku/shards/seed/$I" > /dev/null 2>&1 || true
+fi
 for ((r = 1; r <= REPS; r++)); do
   for tool in $(rotate_measured "$r" go vtc); do
     export GOCACHE="$WORK/gocache-$r-$tool"

@@ -79,9 +79,14 @@ fill_base() {
   done
 }
 
+SERIES=" ${RW_SERIES:-edit pull pr switch} "
+has_series() { [[ "$SERIES" == *" $1 "* ]]; }
+
 fill_base base
-rw_move "${PR[0]}"
-fill_base pr
+if has_series pr; then
+  rw_move "${PR[0]}"
+  fill_base pr
+fi
 
 # series <tool> <rep> <cache tag> <scenario names> <commit>...: the tool's caches restored at the first commit, then
 # one measured rerun per step.
@@ -103,12 +108,18 @@ series() {
 
 for ((r = 1; r <= REPS; r++)); do
   for tool in $(rotate_all "$r"); do
-    series "$tool" "$r" base "edit-1 edit-2 edit-3" "${EDIT[@]}"
-    series "$tool" "$r" base "pull-10" "${PULL[@]}"
-    series "$tool" "$r" pr "pr" "${PR[@]}"
-    series "$tool" "$r" base "switch switch-back" "${SWITCH[@]}"
+    if has_series edit; then series "$tool" "$r" base "edit-1 edit-2 edit-3" "${EDIT[@]}"; fi
+    if has_series pull; then series "$tool" "$r" base "pull-10" "${PULL[@]}"; fi
+    if has_series pr; then series "$tool" "$r" pr "pr" "${PR[@]}"; fi
+    if has_series switch; then series "$tool" "$r" base "switch switch-back" "${SWITCH[@]}"; fi
   done
   for sc in edit-1 edit-2 edit-3 pull-10 pr switch switch-back; do
+    case "$sc" in
+      edit-*) has_series edit || continue ;;
+      pull-10) has_series pull || continue ;;
+      pr) has_series pr || continue ;;
+      switch*) has_series switch || continue ;;
+    esac
     rw_parity "$sc" "$r" "$OUT/rw-$CORPUS-$sc-$r"
   done
 done

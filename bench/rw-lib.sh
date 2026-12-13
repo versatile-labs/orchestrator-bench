@@ -18,6 +18,7 @@ R="$WORK/repo"
 FULL="${RW_FULL:-off}"
 STRICT="${RW_STRICT:-off}"
 VTC_SELECT="${RW_VTC_SELECT:-off}"
+VTC_BUILD="${RW_VTC_BUILD:-}"
 export GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z"
 export GIT_AUTHOR_NAME=bench GIT_AUTHOR_EMAIL=bench@example.invalid
 export GIT_COMMITTER_NAME=bench GIT_COMMITTER_EMAIL=bench@example.invalid
@@ -154,7 +155,9 @@ rw_config() {
     go) cp "$ROOT/corpora/go/shinsoku.yml" "$C/shinsoku.yml" ;;
     playwright)
       if [ "$VTC_SELECT" = playwright-coverage ]; then
-        printf 'version: 1\ngates:\n  check:\n    trust: {agreements: 1}\n    steps:\n      - id: e2e\n        run: npx playwright test --project chromium\n        select: playwright-coverage\n        split: {by: playwright, shards: 4, args: ["--project", "chromium"]}\n' > "$C/shinsoku.yml"
+        local sel="playwright-coverage"
+        if [ -n "$VTC_BUILD" ]; then sel="{by: playwright-coverage, build: $VTC_BUILD}"; fi
+        printf 'version: 1\ngates:\n  check:\n    trust: {agreements: 1}\n    steps:\n      - id: e2e\n        run: npx playwright test --project chromium\n        select: %s\n        split: {by: playwright, shards: 4, args: ["--project", "chromium"]}\n' "$sel" > "$C/shinsoku.yml"
       else
         printf 'version: 1\ngates:\n  check:\n    steps:\n      - id: e2e\n        run: npx playwright test --project chromium\n        split: {by: playwright, shards: 4, args: ["--project", "chromium"]}\n' > "$C/shinsoku.yml"
       fi

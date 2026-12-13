@@ -313,8 +313,8 @@ jobs:
           path: ${{ runner.temp }}/work/plan
       - run: |
           chmod +x "$RUNNER_TEMP/tools/shinsoku" "$RUNNER_TEMP/tools/calibrate"
-      - if: ${{ env.DEPS_CACHE == 'on' && env.VTC_REF != 'feat/402-ci-critical-path' }}
-        run: echo "the shard uses versatile-sh/vtc/action/deps-cache by remote ref, as a workflow does, and that ref is feat/402-ci-critical-path; vtc_ref=$VTC_REF differs" >&2 && exit 1
+      - if: ${{ env.DEPS_CACHE == 'on' && env.VTC_REF != 'main' }}
+        run: echo "the shard uses versatile-sh/vtc/action/deps-cache by remote ref, as a workflow does, and that ref is main; vtc_ref=$VTC_REF differs" >&2 && exit 1
       - id: prep
         if: ${{ env.DEPS_CACHE == 'on' || inputs.tools == 'all' }}
         env:
@@ -331,7 +331,7 @@ jobs:
         run: bench/clock.sh start restore
       - id: deps
         if: ${{ env.DEPS_CACHE == 'on' }}
-        uses: versatile-sh/vtc/action/deps-cache@feat/402-ci-critical-path
+        uses: versatile-sh/vtc/action/deps-cache@main
         with:
           working-directory: ${{ steps.prep.outputs.dir }}
           salt: ${{ env.CACHE_SALT }}

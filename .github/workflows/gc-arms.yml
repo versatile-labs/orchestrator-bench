@@ -12,6 +12,9 @@ on:
       corpora:
         description: JSON list of corpora
         default: '["realistic","cobra"]'
+      arms:
+        description: JSON list of arms (a, b, c, d, e, f1, f3)
+        default: '["a","b","c","d","e","f1","f3"]'
 
 permissions:
   contents: read
@@ -89,7 +92,7 @@ jobs:
       max-parallel: 6
       matrix:
         corpus: ${{ fromJSON(needs.setup.outputs.corpora) }}
-        arm: [a, b, c, d, e, f1, f3]
+        arm: ${{ fromJSON(inputs.arms || '["a","b","c","d","e","f1","f3"]') }}
         include:
           - arm: b
             gc: b

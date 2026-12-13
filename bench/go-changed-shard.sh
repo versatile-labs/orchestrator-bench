@@ -6,7 +6,7 @@
 # affected plan (`plan --affected`), vtc always runs its shard and an empty one starts no go test.
 # With DEPS_GOCACHE set (the deps_cache arm), vtc's GOCACHE starts from that restored cache of compiled
 # dependencies instead of empty. go test stays cold, and with GOTEST_GOCACHE set a second go test arm
-# ("go test (setup-go cache)") starts every repetition from a copy of that restored build cache, which
+# ("go test (setup-go cache)", and "vtc (restored cache)" from the same copy) starts every repetition from a copy of that restored build cache, which
 # holds what a run of go test on the base would have saved for actions/setup-go: compiled packages and
 # the results of the tests that passed, and with GOTEST_GOMODCACHE its own module cache, read in place as
 # setup-go's restore would leave it. Every repetition copies the build cache again, so none inherits another's.
@@ -38,15 +38,15 @@ for id in "${ids[@]}"; do
     pkgs="$(awk -v i="$I" '(NR - 1) % 4 == i' "$P/naive.txt" | tr '\n' ' ')"
   fi
   cd "$C"
-  for tool in $(rotate_measured "$r" go gocache vtc); do
-    if [ "$tool" = gocache ] && [ -z "${GOTEST_GOCACHE:-}" ]; then continue; fi
+  for tool in $(rotate_measured "$r" go gocache vtc vtcr); do
+    if { [ "$tool" = gocache ] || [ "$tool" = vtcr ]; } && [ -z "${GOTEST_GOCACHE:-}" ]; then continue; fi
     unset GOMODCACHE
     export GOCACHE="$WORK/gocache-$tool"
     rm -rf "$GOCACHE"
     if [ "$tool" = vtc ] && [ -n "${DEPS_GOCACHE:-}" ]; then
       cp -a "$DEPS_GOCACHE" "$GOCACHE"
     fi
-    if [ "$tool" = gocache ]; then
+    if [ "$tool" = gocache ] || [ "$tool" = vtcr ]; then
       mkdir -p "$GOCACHE"
       cp -a "$GOTEST_GOCACHE/." "$GOCACHE/"
       export GOMODCACHE="$GOTEST_GOMODCACHE"
@@ -68,6 +68,16 @@ for id in "${ids[@]}"; do
         fi
         if [ -f ".shinsoku/shards/$rep/$I/test.json" ]; then
           cp ".shinsoku/shards/$rep/$I/test.json" "$OUT/chgk-vtc-$CORPUS-$rep-$I.json"
+        fi
+        ;;
+      vtcr)
+        measure --set "scenario=$scenario" --set "tool=vtc (restored cache)" --set "rep=$rep" --set phase=run --set "shard=$I" --set "change=$id" -- \
+          sh -c "if [ '$hp' != affected ] && [ \"\$(shinsoku inputs $GATE --plan .shinsoku/plan.json --shard $I --hash)\" = '$hp' ]; then echo skipped > '$OUT/chgk-skipr-$CORPUS-$rep-$I'; else shinsoku test --shard $I --out .shinsoku/shards/$rep/r$I; fi" || true
+        if [ "$hp" = affected ] && ! grep -qs '"Action"' ".shinsoku/shards/$rep/r$I/test.json"; then
+          echo empty > "$OUT/chgk-skipr-$CORPUS-$rep-$I"
+        fi
+        if [ -f ".shinsoku/shards/$rep/r$I/test.json" ]; then
+          cp ".shinsoku/shards/$rep/r$I/test.json" "$OUT/chgk-vtcr-$CORPUS-$rep-$I.json"
         fi
         ;;
     esac

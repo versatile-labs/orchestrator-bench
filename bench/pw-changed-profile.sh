@@ -43,7 +43,6 @@ for ((r = 1; r <= 3; r++)); do
   done
 done
 cp .shinsoku/playwright-plan.json "$OUT/plan.json"
-grep -E "^TOTAL|depth=0" "$OUT/shim.log" | head -0
 jq -c '{tool, rep, shard, wall_s, cpu_s, rss_mb}' "$OUT/raw-profile.jsonl" 2> /dev/null || cat "$OUT/raw-profile.jsonl"
 for f in "$OUT"/n-1-*.json "$OUT"/v-1-*.json; do
   echo "$(basename "$f") tests=$(jq '[.. | objects | select(has("results"))] | length' "$f") workers=$(jq '[.. | objects | select(has("workerIndex")) | .workerIndex] | unique | length' "$f") dur=$(jq '[.. | objects | select(has("duration") and has("workerIndex")) | .duration] | add' "$f")"

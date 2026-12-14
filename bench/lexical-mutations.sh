@@ -73,9 +73,36 @@ learn() {
     shinsoku shadow --base "$(git rev-parse HEAD)" 2>&1 | tail -n 60 > "$OUT/learn-shadow.log" || true
   )
   mkdir -p "$STATE/store"
-  tar -C "$R" -czf "$OUT/state.tgz" .shinsoku/playwright-coverage .shinsoku/shadow
+  tar -C "$R" -czf "$OUT/state.tgz" .shinsoku/playwright-coverage .shinsoku/shadow .shinsoku/fill
   if [ -d "$STORE" ]; then tar -C "$STORE" -czf "$OUT/store.tgz" .; fi
   ls -la "$OUT" "$R/.shinsoku/playwright-coverage" || true
+}
+
+vtc_runs() {
+  cd "$R"
+  rm -rf .shinsoku/playwright-failed .shinsoku/run-plain .shinsoku/run-ordered
+  rm -f .shinsoku/playwright-plan.json
+  shinsoku playwright plan e2e --shards 1 --since "$BASE" > "$OUT/run-plan.txt" 2>&1 || true
+  if [ ! -f .shinsoku/playwright-plan.json ]; then echo '{}' > "$OUT/runs.json"; return 0; fi
+  cp .shinsoku/playwright-plan.json "$OUT/run-plan.json"
+  local ordered
+  ordered="$(jq '.plan.first // [] | length' .shinsoku/playwright-plan.json)"
+  jq 'del(.plan.first)' "$OUT/run-plan.json" > .shinsoku/playwright-plan.json
+  vtc_run plain
+  if [ "$ordered" -gt 0 ]; then
+    cp "$OUT/run-plan.json" .shinsoku/playwright-plan.json
+    rm -rf .shinsoku/playwright-failed
+    vtc_run ordered
+  fi
+  jq -n --argjson ordered "$ordered" '{ordered_tests: $ordered}' > "$OUT/runs-meta.json"
+}
+
+vtc_run() {
+  local label="$1" t0 t1
+  t0="$(date +%s.%N)"
+  shinsoku playwright test --shard 0 --out ".shinsoku/run-$label" > "$OUT/run-$label.txt" 2>&1 || true
+  t1="$(date +%s.%N)"
+  awk -v a="$t0" -v b="$t1" 'BEGIN {printf "%.1f\n", b - a}' > "$OUT/run-$label.wall"
 }
 
 mutate() {
@@ -98,6 +125,7 @@ mutate() {
   fi
   npx playwright test --project=chromium --only-changed="$BASE" --list --reporter=json > "$OUT/oc.json" 2> "$OUT/oc.err" || true
   specs_of_json "$OUT/oc.json" > "$OUT/oc.txt"
+  shinsoku playwright times merge .shinsoku/fill > "$OUT/times.txt" 2>&1 || true
   rm -f .shinsoku/playwright-plan.json
   shinsoku playwright plan e2e --shards 1 --since "$BASE" > "$OUT/vtc-plan.txt" 2>&1 || true
   if [ -f .shinsoku/playwright-plan.json ]; then
@@ -114,6 +142,7 @@ mutate() {
     plain_suite "$OUT/truth.json"
     ran="$(ran_of_json "$OUT/truth.json")"
   fi
+  vtc_runs
   local truth_all=false
   if [ "$build_failed" = true ] || [ "${ran:-0}" -lt 1 ]; then
     truth_all=true
@@ -130,6 +159,13 @@ mutate() {
   else
     echo '{}' > "$OUT/ttff.json"
   fi
+  for label in plain ordered; do
+    if [ -f "$OUT/run-$label.txt" ]; then
+      python3 "$ROOT/bench/ttff-real.py" "$OUT/truth-eff.txt" "$OUT/run-$label.txt" "$OUT/run-$label.wall" "$R/.shinsoku/run-$label/record.json" > "$OUT/run-$label.json" || echo '{}' > "$OUT/run-$label.json"
+    else
+      echo 'null' > "$OUT/run-$label.json"
+    fi
+  done
   local note
   note="$(grep -E '^(scope|changed) ' "$OUT/vtc-plan.txt" | tr '\n' ' ' | cut -c1-600)"
   jq -n --arg name "$name" --arg kind "$kind" --arg desc "$desc" --arg note "$note" \
@@ -140,8 +176,8 @@ mutate() {
     --argjson vtc "$(json_list $(cat "$OUT/vtc.txt"))" \
     --argjson fn_oc "$(json_list $(cat "$OUT/fn-oc.txt"))" \
     --argjson fn_vtc "$(json_list $(cat "$OUT/fn-vtc.txt"))" \
-    --slurpfile ttff "$OUT/ttff.json" \
-    '{name: $name, kind: $kind, desc: $desc, build_failed: $build_failed, suite_did_not_run: $truth_all, total: $total, truth: $truth, only_changed: $oc, vtc: $vtc, fn_only_changed: $fn_oc, fn_vtc: $fn_vtc, vtc_note: $note, ttff: ($ttff[0] // {})}' > "$OUT/result.json"
+    --slurpfile ttff "$OUT/ttff.json" --slurpfile plain "$OUT/run-plain.json" --slurpfile ordered "$OUT/run-ordered.json" \
+    '{name: $name, kind: $kind, desc: $desc, build_failed: $build_failed, suite_did_not_run: $truth_all, total: $total, truth: $truth, only_changed: $oc, vtc: $vtc, fn_only_changed: $fn_oc, fn_vtc: $fn_vtc, vtc_note: $note, ttff: ($ttff[0] // {}), run: {plain: $plain[0], ordered: $ordered[0]}}' > "$OUT/result.json"
   cat "$OUT/result.json"
 }
 
@@ -160,6 +196,11 @@ aggregate() {
     echo '| mutation | failing specs | listing order (s) | vtc ranking (s) | rank of first failure | only-changed wall (s) |'
     echo '| --- | --- | --- | --- | --- | --- |'
     jq -r '.[] | select((.ttff.default // null) != null) | "| \(.name) | \(.truth | length) | \(.ttff.default) | \(.ttff.ranked) | \(.ttff.first_rank) of \(.ttff.specs) | \(.ttff.only_changed_wall) |"' "$ROOT/results/lexical-mutations.json"
+    echo
+    echo '### Real runs of the plan (one shard, selected specs only): wall and seconds to the first failing spec'
+    echo '| mutation | specs run | one pass wall | one pass first failure | two passes wall | two passes first failure | priority tests | priority pass (s) |'
+    echo '| --- | --- | --- | --- | --- | --- | --- | --- |'
+    jq -r '.[] | select(.run.plain != null) | "| \(.name) | \(.vtc | length) | \(.run.plain.wall) | \(.run.plain.first // "-") | \(.run.ordered.wall // "same") | \(.run.ordered.first // (if .run.ordered then "-" else "same" end)) | \(.run.ordered.priority_tests // "-") | \(if .run.ordered.priority_ms then .run.ordered.priority_ms / 1000 else "-" end) |"' "$ROOT/results/lexical-mutations.json"
     echo
     echo '### What each tool missed'
     jq -r '.[] | select((.fn_only_changed | length) + (.fn_vtc | length) > 0) | "- \(.name): only-changed missed \(.fn_only_changed | join(", ")); vtc missed \(.fn_vtc | join(", "))"' "$ROOT/results/lexical-mutations.json"

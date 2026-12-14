@@ -81,6 +81,9 @@ def main():
         if name in groups:
             ps = groups[name]
             print(f"{name}: first start {1000*(min(p['start'] for p in ps)-first):.0f} ms, last end {1000*(max(p['end'] for p in ps)-first):.0f} ms")
+    if tests:
+        top = max(tests, key=lambda p: p["end"] - p["start"])
+        print(f"critical test: {top['argv'][0].rsplit('/', 1)[-1]} start {1000*(top['start']-first):.0f} ms, end {1000*(top['end']-first):.0f} ms; first test start {1000*(min(p['start'] for p in tests)-first):.0f} ms, last test end {1000*(max(p['end'] for p in tests)-first):.0f} ms")
     print()
     print("longest processes (start ms, wall ms, argv)")
     for p in sorted(done, key=lambda p: p["start"] - p["end"])[:15]:

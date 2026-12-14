@@ -27,7 +27,7 @@ if [ "${PROFILE:-off}" = on ]; then
       mkdir -p "$XDG_CACHE_HOME" "$d/pprof"
       env VXTEST_PHASES="$d/phases.tsv" VTC_PPROF="$d/pprof" VTC_TRACE="$d/trace.jsonl" \
         $([ "$engine" = default ] || echo "SHINSOKU_ENGINE=$engine") \
-        strace -f -q -ttt -v -s 256 --seccomp-bpf -e trace=execve,wait4 -e signal=none -o "$d/strace.txt" \
+        strace -f -q -ttt -s 256 --seccomp-bpf -e trace=execve -e signal=none -o "$d/strace.txt" \
         shinsoku test --shard "$i" $COVERFLAG --out "$d/shard" > "$d/stdout.txt" 2> "$d/stderr.txt" || true
       "$ROOT/bin/spawns-cpu" "$d/strace.txt" "$d/shard/test.json" > "$d/procs.txt" || true
       for p in "$d"/pprof/cpu-*.pprof; do

@@ -22,6 +22,14 @@ OFFPATH = ("deps",)
 ROWS = [("Relógio", "wall_s", "s"), ("CPU", "cpu_s", "s"), ("RAM", "rss_mb", "MB")]
 
 
+def scenario_of(rec):
+    """The scenario, labelled when its engine cache was restored: a cold and a restored number never share a row."""
+    name = rec.get("scenario", "")
+    if rec.get("engine_cache") == "restored":
+        return name + " (engine cache restored)"
+    return name
+
+
 def load(paths):
     measures, parity, balance = [], [], []
     for path in paths:
@@ -79,17 +87,17 @@ def main():
     measures, parity, balance = load(args.raw)
     groups = defaultdict(lambda: defaultdict(list))
     for rec in measures:
-        key = (rec.get("corpus", ""), rec.get("scenario", ""), rec.get("tool", ""))
+        key = (rec.get("corpus", ""), scenario_of(rec), rec.get("tool", ""))
         groups[key][rec.get("rep", "0")].append(rec)
 
     verdicts = defaultdict(list)
     for rec in parity:
-        verdicts[(rec.get("corpus", ""), rec.get("scenario", ""), rec.get("tool", ""))].append(rec["verdict"])
+        verdicts[(rec.get("corpus", ""), scenario_of(rec), rec.get("tool", ""))].append(rec["verdict"])
 
     ratios = defaultdict(list)
     for rec in balance:
         if rec.get("ratio") is not None:
-            ratios[(rec.get("corpus", ""), rec.get("scenario", ""), rec.get("tool", ""))].append(rec)
+            ratios[(rec.get("corpus", ""), scenario_of(rec), rec.get("tool", ""))].append(rec)
 
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
     results = []

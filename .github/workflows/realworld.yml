@@ -30,6 +30,11 @@ on:
       vtc_build:
         description: Directory of the served build, relative to the step directory, passed as select.build to playwright-coverage (needs a vtc_ref that supports it; empty omits it)
         default: ""
+      vtc_order:
+        description: off runs the Playwright shard in one pass; on runs the likeliest failures first
+        type: choice
+        options: ["on", "off"]
+        default: "on"
       series:
         description: Space separated series to replay (edit, pull, pr, switch)
         default: "edit pull pr switch"
@@ -56,6 +61,7 @@ env:
   RW_STRICT: ${{ inputs.strict || 'off' }}
   RW_VTC_SELECT: ${{ inputs.vtc_select || 'off' }}
   RW_VTC_BUILD: ${{ inputs.vtc_build || '' }}
+  RW_VTC_ORDER: ${{ inputs.vtc_order || 'on' }}
   RW_SERIES: ${{ inputs.series || 'edit pull pr switch' }}
 
 jobs:

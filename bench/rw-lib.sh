@@ -269,7 +269,7 @@ run_tool() {
       "${m[@]}" env PLAYWRIGHT_JSON_OUTPUT_FILE="$out.json" npx playwright test --project=chromium --reporter=json || true
       ;;
     playwright/vtc)
-      "${m[@]}" sh -c "shinsoku playwright plan e2e --shards 1 --since '$base' && shinsoku playwright test --shard 0 --cache --out .shinsoku/rw" || true
+      "${m[@]}" bash "$ROOT/bench/pw-vtc-run.sh" "$base" "${RW_VTC_ORDER:-on}" "$out.vtc.log" || true
       cp .shinsoku/rw/report.json "$out.vtc.json" 2> /dev/null || true
       ;;
   esac

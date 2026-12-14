@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Per-process table of one shard run, from an strace -f -ttt -v -e trace=execve,wait4 log and the shard's test.json.
+
+Usage: spawns-cpu STRACE_LOG [TEST_JSON]
+
+One block per program (go, compile, vet, asm, link, test binaries, ...): count, first start, last end, summed
+wall, summed CPU (user+sys of the wait4 rusage) and the largest ru_maxrss. Then the milestones (first compile,
+last compile, first link, last link, first test binary, last test end) and the longest processes with argv.
+With TEST_JSON, the wall of every package from its go test -json pass/fail event. Times are offsets from the first
+exec, under strace.
+"""
+
+import json
+import re
+import sys
+from collections import defaultdict
+
+LINE = re.compile(r"^(\d+)\s+(\d+\.\d+)\s+(.*)$")
+EXEC = re.compile(r'execve\("([^"]*)", \[(.*?)\], ')
+WORD = re.compile(r'"((?:[^"\\]|\\.)*)"')
+WAIT = re.compile(r"wait4\((\d+),.*ru_utime=\{tv_sec=(\d+), tv_usec=(\d+)\}, ru_stime=\{tv_sec=(\d+), tv_usec=(\d+)\}.*?ru_maxrss=(\d+)")
+RET = re.compile(r"\) = (\d+)\s*$")
+
+
+def kind(argv):
+    prog = argv[0].rsplit("/", 1)[-1] if argv else "?"
+    if prog.endswith(".test"):
+        return "test:" + prog
+    sub = next((a for a in argv[1:] if not a.startswith("-")), "")
+    if prog in ("go", "git") and sub:
+        return f"{prog} {sub}"
+    return prog
+
+
+def main():
+    procs = {}
+    first = None
+    for line in open(sys.argv[1], errors="replace"):
+        m = LINE.match(line)
+        if not m:
+            continue
+        pid, ts, rest = int(m.group(1)), float(m.group(2)), m.group(3)
+        if rest.startswith("execve("):
+            e = EXEC.match(rest)
+            if not e or "= 0" not in rest and "= -" in rest:
+                continue
+            argv = WORD.findall(e.group(2))
+            first = ts if first is None else first
+            procs[pid] = {"start": ts, "argv": argv}
+        elif rest.startswith("wait4("):
+            w = WAIT.search(rest)
+            r = RET.search(rest)
+            if not w or not r:
+                continue
+            child = int(r.group(1))
+            if child in procs and "end" not in procs[child]:
+                p = procs[child]
+                p["end"] = ts
+                p["cpu"] = int(w.group(2)) + int(w.group(3)) / 1e6 + int(w.group(4)) + int(w.group(5)) / 1e6
+                p["rss"] = int(w.group(6))
+    if first is None:
+        print("no exec in the log")
+        return
+    done = [p for p in procs.values() if "end" in p]
+    groups = defaultdict(list)
+    for p in done:
+        groups[kind(p["argv"])].append(p)
+    print(f"{'program':<24} {'n':>4} {'first ms':>9} {'last ms':>9} {'wall sum ms':>11} {'cpu sum ms':>10} {'max rss MiB':>11}")
+    for name, ps in sorted(groups.items(), key=lambda kv: -sum(p["cpu"] for p in kv[1])):
+        if name.startswith("test:"):
+            continue
+        print(f"{name:<24} {len(ps):4d} {1000*(min(p['start'] for p in ps)-first):9.0f} {1000*(max(p['end'] for p in ps)-first):9.0f} "
+              f"{1000*sum(p['end']-p['start'] for p in ps):11.0f} {1000*sum(p['cpu'] for p in ps):10.0f} {max(p['rss'] for p in ps)/1024:11.0f}")
+    tests = [p for n, ps in groups.items() if n.startswith("test:") for p in ps]
+    if tests:
+        print(f"{'test binaries':<24} {len(tests):4d} {1000*(min(p['start'] for p in tests)-first):9.0f} {1000*(max(p['end'] for p in tests)-first):9.0f} "
+              f"{1000*sum(p['end']-p['start'] for p in tests):11.0f} {1000*sum(p['cpu'] for p in tests):10.0f} {max(p['rss'] for p in tests)/1024:11.0f}")
+    print()
+    for name in ("compile", "vet", "link"):
+        if name in groups:
+            ps = groups[name]
+            print(f"{name}: first start {1000*(min(p['start'] for p in ps)-first):.0f} ms, last end {1000*(max(p['end'] for p in ps)-first):.0f} ms")
+    print()
+    print("longest processes (start ms, wall ms, cpu ms, rss MiB, argv)")
+    for p in sorted(done, key=lambda p: p["start"] - p["end"])[:15]:
+        a = " ".join(p["argv"][:6])
+        print(f"{1000*(p['start']-first):8.0f} {1000*(p['end']-p['start']):8.0f} {1000*p['cpu']:8.0f} {p['rss']/1024:6.0f}  {a[:140]}")
+    if len(sys.argv) > 2:
+        pk = {}
+        for line in open(sys.argv[2], errors="replace"):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("Action") in ("pass", "fail", "skip") and not e.get("Test") and "Elapsed" in e:
+                pk[e["Package"]] = e["Elapsed"]
+        print()
+        print("package wall s (go test -json Elapsed), slowest 15")
+        for k, v in sorted(pk.items(), key=lambda kv: -kv[1])[:15]:
+            print(f"{v:8.2f}  {k}")
+
+
+if __name__ == "__main__":
+    main()

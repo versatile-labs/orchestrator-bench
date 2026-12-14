@@ -20,17 +20,21 @@ GOCACHE="$WORK/gocache-cal" shinsoku run ci --ui stream || true
 shinsoku plan ci --shards 4 --out .shinsoku/plan.json
 if [ "${PROFILE:-off}" = on ]; then
   for engine in go $ARM; do
-    export GOCACHE="$WORK/gocache-prof-$engine" XDG_CACHE_HOME="$WORK/xdg-prof-$engine"
-    rm -rf "$GOCACHE" "$XDG_CACHE_HOME"
-    mkdir -p "$XDG_CACHE_HOME" "$OUT/profile/$engine/pprof"
-    VTC_PPROF="$OUT/profile/$engine/pprof" VTC_TRACE="$OUT/profile/$engine/trace.jsonl" SHINSOKU_ENGINE="$engine" \
-      strace -f -q -ttt -s 256 --seccomp-bpf -e trace=execve -e signal=none -o "$OUT/profile/$engine/strace.txt" \
-      shinsoku test --shard 0 $COVERFLAG --out "$OUT/profile/$engine/shard" > "$OUT/profile/$engine/stdout.txt" 2> "$OUT/profile/$engine/stderr.txt" || true
-    "$ROOT/bin/spawns" "$OUT/profile/$engine/strace.txt" > "$OUT/profile/$engine/spawns.txt" || true
-    for p in "$OUT/profile/$engine"/pprof/cpu-*.pprof; do
-      [ -s "$p" ] && go tool pprof -top -nodecount=25 "$p" > "${p%.pprof}.top.txt" 2> /dev/null || true
+    for i in 0 1 2 3; do
+      export GOCACHE="$WORK/gocache-prof-$engine-$i" XDG_CACHE_HOME="$WORK/xdg-prof-$engine-$i"
+      rm -rf "$GOCACHE" "$XDG_CACHE_HOME"
+      d="$OUT/profile/$engine/$i"
+      mkdir -p "$XDG_CACHE_HOME" "$d/pprof"
+      env VXTEST_PHASES="$d/phases.tsv" VTC_PPROF="$d/pprof" VTC_TRACE="$d/trace.jsonl" \
+        $([ "$engine" = default ] || echo "SHINSOKU_ENGINE=$engine") \
+        strace -f -q -ttt -v -s 256 --seccomp-bpf -e trace=execve,wait4 -e signal=none -o "$d/strace.txt" \
+        shinsoku test --shard "$i" $COVERFLAG --out "$d/shard" > "$d/stdout.txt" 2> "$d/stderr.txt" || true
+      "$ROOT/bin/spawns-cpu" "$d/strace.txt" "$d/shard/test.json" > "$d/procs.txt" || true
+      for p in "$d"/pprof/cpu-*.pprof; do
+        [ -s "$p" ] && go tool pprof -top -nodecount=25 "$p" > "${p%.pprof}.top.txt" 2> /dev/null || true
+      done
+      { echo "#### profile $engine shard $i"; echo '```'; head -60 "$d/procs.txt"; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
     done
-    { echo "#### profile $engine"; echo '```'; cat "$OUT/profile/$engine/spawns.txt"; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   done
 fi
 if [ "${PHASES:-off}" = on ]; then

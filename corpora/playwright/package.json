@@ -5,6 +5,6 @@
   "license": "MIT",
   "devDependencies": {
     "@nsxbet/playwright-orchestrator": "2.0.1",
-    "@playwright/test": "1.65.2"
+    "@playwright/test": "1.66.0"
   }
 }
